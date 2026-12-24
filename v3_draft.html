@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>v3 Draft · Phase 5C (Hero Corridor + Chapter 1 — v2 untouched)</title>
+<title>v3 Draft · Phase 5C Geo Fix · Seba-Seba (v2 untouched)</title>
 <style>
   :root {
     --night: #141920;
@@ -215,8 +215,8 @@
   <header>
     <div id="topbar">
       <div>
-        <h1 id="draft-label">v3 Draft · Phase 5C (Hero Corridor + Chapter 1 — v2 untouched)</h1>
-        <p class="sub">P.S. 69Q · 78-02 Post Office · Parva Cafe · Missing 31 Minutes preserved</p>
+        <h1 id="draft-label">v3 Draft · Phase 5C Geo Fix · Seba-Seba (v2 untouched)</h1>
+        <p class="sub">P.S. 69Q · 78-02 Post Office · Seba-Seba Bakery (79-28 37th Ave) · Missing 31 Minutes preserved</p>
       </div>
       <div id="chrome">
         <button class="soft" id="sound" type="button">Sound off</button>
@@ -276,7 +276,7 @@
 </div>
 <script id="v3-content" type="application/json">
 {
-  "title": "Lina Siete Stories · Phase 5C Draft",
+  "title": "Lina Siete Stories · Phase 5C Draft (Geography Cleanup · Seba-Seba)",
   "intro": "Jackson Heights notebook (Chapter 1 + preserved Missing 31 Minutes clinic slice). A practice notebook, not legal advice. There is no score or penalty for respecting refusal.",
   "world": {
     "w": 384,
@@ -455,7 +455,7 @@
   },
   "rooms": {
     "corridor": {
-      "name": "37th Ave Hero Corridor · P.S. 69Q · 78-02 · Parva",
+      "name": "37th Ave Hero Corridor · P.S. 69Q · 78-02 · Seba-Seba",
       "ambientLabel": "37th Ave breeze · distant 7 Train rumble",
       "blocks": [
         {
@@ -975,15 +975,15 @@
           },
           {
             "kind": "sign",
-            "x": 282,
+            "x": 288,
             "y": 50,
-            "w": 86,
+            "w": 74,
             "h": 12,
             "bg": "#1f3b2c",
             "border": "#e3be68",
             "textColor": "#fff5d6",
             "lines": [
-              "PARVA CAFE"
+              "SEBA-SEBA"
             ],
             "fontSize": 6
           },
@@ -996,6 +996,20 @@
             "colorA": "#2a6b4e",
             "colorB": "#f5ebd1",
             "stripeW": 8
+          },
+          {
+            "kind": "sign",
+            "x": 300,
+            "y": 63,
+            "w": 50,
+            "h": 8,
+            "bg": "#3b2418",
+            "border": "#e3be68",
+            "textColor": "#ffe89c",
+            "lines": [
+              "79-28 37 AVE"
+            ],
+            "fontSize": 5
           },
           {
             "kind": "rect",
@@ -1617,8 +1631,8 @@
       }
     },
     "parva_cafe": {
-      "name": "Parva Bakeshop & Cafe · 37th Ave & 79th St",
-      "ambientLabel": "Warm espresso steam · soft bakery chatter",
+      "name": "Seba-Seba Bakery · 79-28 37th Ave",
+      "ambientLabel": "Warm oven bread · soft Colombian bakery chatter",
       "blocks": [
         {
           "x": 0,
@@ -1754,8 +1768,8 @@
             "border": "#d9b566",
             "textColor": "#fff5d6",
             "lines": [
-              "PANDEBONO · $2",
-              "CORTADO   · $4"
+              "PANDEBONO · BUÑUELOS",
+              "CAFÉ COLOMBIANO"
             ]
           },
           {
@@ -2188,7 +2202,7 @@
       "x": 288,
       "y": 140,
       "r": 22,
-      "label": "Menu board card",
+      "label": "Seba-Seba stamp card",
       "scene": "parva_stamp"
     },
     {
@@ -2197,7 +2211,7 @@
       "x": 322,
       "y": 118,
       "r": 22,
-      "label": "Enter Parva Cafe",
+      "label": "Enter Seba-Seba",
       "exit": "to_parva"
     },
     {
@@ -2242,7 +2256,7 @@
       "x": 124,
       "y": 132,
       "r": 30,
-      "label": "Barista",
+      "label": "Baker",
       "scene": "parva_barista"
     },
     {
@@ -2251,7 +2265,7 @@
       "x": 274,
       "y": 168,
       "r": 36,
-      "label": "Andrea · Parva Cafe",
+      "label": "Andrea · Seba-Seba Bakery",
       "scene": "c1_parva"
     },
     {
@@ -2518,7 +2532,7 @@
           }
         },
         {
-          "text": "Postal Clerk: \"Cross 78th St west to P.S. 69Q for the yellow folder, then visit Andrea inside Parva Cafe on 79th St!\"",
+          "text": "Postal Clerk: \"Cross 78th St west to P.S. 69Q for the yellow folder, then visit Andrea inside Seba-Seba Bakery at 79-28 37th Ave, just east of 79th St!\"",
           "when": {
             "c1_clerk": true
           }
@@ -2560,14 +2574,14 @@
           }
         },
         {
-          "text": "Next stop: cross east past 78-02 Post Office and step inside Parva Cafe on 79th St.",
+          "text": "Next stop: cross east past 78-02 Post Office, over 79th St, and step inside Seba-Seba Bakery at 79-28 37th Ave.",
           "when": {
             "c1_clerk": true,
             "c1_folder": false
           }
         },
         {
-          "text": "Already logged! Bring the route sheet east inside Parva Cafe to Andrea.",
+          "text": "Already logged! Bring the route sheet east to Andrea inside Seba-Seba Bakery at 79-28 37th Ave.",
           "when": {
             "c1_folder": true
           }
@@ -2586,18 +2600,18 @@
       ]
     },
     "parva_barista": {
-      "title": "Barista · Parva Cafe",
+      "title": "Baker · Seba-Seba Bakery",
       "lines": [
         {
-          "text": "Barista: \"If you catch the pandebono tray while it's still steaming, you've officially won the day.\""
+          "text": "Baker: \"¡Buenos días! Fresh pandebono and buñuelos just came out of the oven—the bread smell hits you at the door.\""
         },
         {
-          "text": "Barista: \"Cortado is $4, pandebono is $2. Andrea is waiting over by the east corner table!\""
+          "text": "Baker: \"Café colombiano is hot, and the empanadas are nicely filled. Andrea is waiting over by the east corner table!\""
         }
       ]
     },
     "c1_parva": {
-      "title": "Andrea · Parva Cafe",
+      "title": "Andrea · Seba-Seba Bakery",
       "lines": [
         {
           "text": "Andrea: \"Grab a warm pandebono! Check the 78-02 mailbox, ask the clerk inside, and grab the yellow folder outside P.S. 69Q first.\"",
@@ -2699,10 +2713,10 @@
       }
     },
     "parva_stamp": {
-      "title": "Sidewalk Menu · Bakery Stamp Card",
+      "title": "Sidewalk Menu · Seba-Seba Bakery Card",
       "lines": [
         {
-          "text": "Resting near the sidewalk menu outside Parva Cafe: a stamp card one ink mark shy of a free warm pandebono and cortado.",
+          "text": "Resting near the sidewalk menu outside Seba-Seba Bakery: a stamp card one ink mark shy of a free warm pandebono and café colombiano.",
           "when": {
             "keepsake_stamp_card": false
           }
@@ -2714,7 +2728,7 @@
           }
         },
         {
-          "text": "Today's chalkboard reads: warm pandebono fresh out of the oven.",
+          "text": "Today's chalkboard reads: warm pandebono and buñuelos fresh out of the oven.",
           "when": {
             "keepsake_stamp_card": true
           }
@@ -2921,7 +2935,7 @@
       "title": "Chapter 1 · The Misdirected Notice",
       "field": "ch1_complete",
       "lines": {
-        "false": "In progress along 37th Ave (P.S. 69Q, 78-02 Post Office & Parva Cafe).",
+        "false": "In progress along 37th Ave (P.S. 69Q, 78-02 Post Office & Seba-Seba Bakery).",
         "true": "Complete. Andrea linked the 78-02 ANNEX stamp to the 7:14 Express phantom courier."
       }
     },
@@ -2953,7 +2967,7 @@
       "title": "Ch. 1 · Phantom Courier Lead",
       "field": "c1_parva",
       "lines": {
-        "false": "Enter Parva Cafe east on 79th St and speak with Andrea.",
+        "false": "Enter Seba-Seba Bakery at 79-28 37th Ave, just east of 79th St, and speak with Andrea.",
         "true": "Andrea linked the stamp to a courier stepping off the 7:14 Express at 74th St–Broadway."
       }
     },
@@ -3077,7 +3091,7 @@
         "c1_parva": false,
         "zone": "corridor"
       },
-      "text": "Enter Parva Cafe east on 79th St & talk to Andrea."
+      "text": "Enter Seba-Seba Bakery at 79-28 37th Ave (east of 79th St) & talk to Andrea."
     },
     {
       "when": {
