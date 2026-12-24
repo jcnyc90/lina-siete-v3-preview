@@ -1,0 +1,4662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>v3 Draft · Phase 5C (Hero Corridor + Chapter 1 — v2 untouched)</title>
+<style>
+  :root {
+    --night: #141920;
+    --ink: #f4efe4;
+    --amber: #e4a04a;
+    --paper: #f3e6c8;
+    --paper-ink: #2a2118;
+    --line: #3a3128;
+  }
+  :root { --dock: 108px; }
+  @media (max-height: 760px) {
+    :root { --dock: max(12px, env(safe-area-inset-bottom)); }
+  }
+  @media (min-width: 780px) {
+    :root { --dock: 12px; }
+  }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--night);
+    color: var(--ink);
+    font-family: Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+    overflow: hidden;
+    overscroll-behavior: none;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+  }
+  #app {
+    box-sizing: border-box;
+    height: 100%;
+    height: 100dvh;
+    max-width: 860px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: max(6px, env(safe-area-inset-top)) 2px var(--dock);
+    gap: 4px;
+  }
+  header { flex: none; }
+  h1 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+  }
+  @media (min-width: 780px) { h1 { font-size: 18px; } }
+  .sub, #place, #ambient, #dayline, #prompt {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .sub { color: #b7aa96; font-size: 12px; }
+  #ambient { color: var(--amber); }
+  #dayline { color: #f0d7a8; }
+  #topbar {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  #chrome {
+    display: flex;
+    gap: 6px;
+    flex: none;
+  }
+  #stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    background: #1b2430;
+    box-shadow: 0 0 0 2px #2c241c;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  #controls {
+    flex: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+  #dpad {
+    display: grid;
+    grid-template-columns: 58px 58px 58px;
+    grid-template-areas: ". n ." "w . e" ". s .";
+    gap: 6px;
+  }
+  #pad-n { grid-area: n; }
+  #pad-w { grid-area: w; }
+  #pad-e { grid-area: e; }
+  #pad-s { grid-area: s; }
+  #actions { display: flex; flex-direction: column; gap: 8px; }
+  button.ctrl, button.soft, button.choice {
+    font-family: inherit;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button.ctrl {
+    width: 58px;
+    height: 58px;
+    background: #1c1814;
+    color: var(--paper);
+    border: 2px solid var(--amber);
+    border-radius: 8px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  #act { width: auto; min-width: 108px; padding: 0 12px; font-size: 16px; }
+  button.ctrl.on { background: var(--amber); color: #1c1814; }
+  button.soft {
+    background: transparent;
+    color: var(--paper);
+    border: 1px solid #8a7050;
+    border-radius: 999px;
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+  .panel {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 8px;
+    max-height: calc(100% - 16px);
+    overflow: auto;
+    background: var(--paper);
+    color: var(--paper-ink);
+    border-radius: 10px;
+    padding: 10px 10px 8px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+  .panel h2 { margin: 0 0 6px; font-size: 18px; }
+  .panel p { margin: 0 0 8px; font-size: 15px; line-height: 1.35; }
+  .choicebar { position: sticky; bottom: 0; background: var(--paper); display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+  button.choice {
+    min-height: 44px;
+    text-align: left;
+    background: #fffaf0;
+    color: var(--paper-ink);
+    border: 1px solid #8a7050;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 15px;
+  }
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 52px;
+    font-family: ui-monospace, "Courier New", monospace;
+    font-size: 12px;
+    user-select: text;
+    -webkit-user-select: text;
+    touch-action: auto;
+  }
+  .nb-sec { border-top: 1px solid #e0d0b0; padding-top: 6px; margin-top: 6px; }
+  #backup-msg, #v2-import-msg { min-height: 1.2em; font-size: 13px; }
+  input[type="file"] {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 4px 0 6px;
+    font-size: 13px;
+    color: var(--paper-ink);
+    user-select: text;
+    -webkit-user-select: text;
+    touch-action: auto;
+  }
+  .v2-summary {
+    background: #ebe0c4;
+    border: 1px solid #b59d76;
+    border-radius: 6px;
+    padding: 6px 8px;
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .v2-summary p { margin: 0 0 4px; font-size: 13px; }
+  .v2-summary p:last-child { margin-bottom: 0; }
+  @media (min-width: 780px) {
+    #dpad { grid-template-columns: 48px 48px 48px; }
+    button.ctrl { width: 48px; height: 48px; }
+    #act { width: auto; min-width: 120px; height: 48px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="topbar">
+      <div>
+        <h1 id="draft-label">v3 Draft · Phase 5C (Hero Corridor + Chapter 1 — v2 untouched)</h1>
+        <p class="sub">P.S. 69Q · 78-02 Post Office · Parva Cafe · Missing 31 Minutes preserved</p>
+      </div>
+      <div id="chrome">
+        <button class="soft" id="sound" type="button">Sound off</button>
+        <button class="soft" id="book" type="button">Notebook</button>
+      </div>
+    </div>
+    <p id="place">Under the 7</p>
+    <p id="ambient">7 Train rumble overhead · sound off</p>
+    <p id="dayline">That night</p>
+    <p id="prompt">Hold an arrow to walk. Lift to stop.</p>
+  </header>
+  <div id="stage">
+    <canvas id="view" width="384" height="240" aria-label="Jackson Heights interactive pixel map with Jusselia and Spencer"></canvas>
+    <div id="dialog" class="panel" hidden>
+      <h2 id="dtitle"></h2>
+      <div id="dbody"></div>
+      <div id="dchoices" class="choicebar"></div>
+    </div>
+    <div id="notebook" class="panel" hidden>
+      <h2>Notebook · Chapter 1 & Clinic</h2>
+      <p id="nb-intro"></p>
+      <div id="nb-secs"></div>
+      <div id="nb-actions" class="choicebar"></div>
+      <div class="nb-sec">
+        <p>Check a copied note. A bad copy will not replace the good one.</p>
+        <textarea id="backup" aria-label="Copied note"></textarea>
+        <button class="choice" id="check-backup" type="button">Check this copied note</button>
+        <p id="backup-msg"></p>
+      </div>
+      <div class="nb-sec" id="v2-import-sec">
+        <p><strong>Import v2 backup snapshot (read-only)</strong></p>
+        <p>Paste a v2 backup JSON below, or load a local .json file. One-way and read-only — never uploads anywhere and never touches the original v2 save.</p>
+        <textarea id="v2-import-text" aria-label="v2 backup JSON" placeholder='{"version":2,"savedAt":"...","zone":"...","mode":"...","x":0,"y":0,"dir":"s","speed2x":false,"storyFlags":{},"timePhase":"...","audioMuted":false,"collectibles":[]}'></textarea>
+        <input id="v2-import-file" type="file" accept=".json,application/json" aria-label="Load local v2 backup JSON file">
+        <button class="choice" id="import-v2-btn" type="button">Import read-only v2 snapshot</button>
+        <p id="v2-import-msg"></p>
+        <div id="v2-summary-box" class="v2-summary" hidden></div>
+      </div>
+      <div class="nb-sec">
+        <button class="choice" id="fresh" type="button">Clear this practice note</button>
+        <button class="choice" id="close-book" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+  <footer id="controls">
+    <div id="dpad" role="group" aria-label="Move">
+      <button class="ctrl" id="pad-n" type="button" data-code="KeyW" aria-label="Up" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none">▲</button>
+      <button class="ctrl" id="pad-w" type="button" data-code="KeyA" aria-label="Left" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none">◀</button>
+      <button class="ctrl" id="pad-e" type="button" data-code="KeyD" aria-label="Right" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none">▶</button>
+      <button class="ctrl" id="pad-s" type="button" data-code="KeyS" aria-label="Down" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none">▼</button>
+    </div>
+    <div id="actions">
+      <button class="ctrl" id="run" type="button" aria-pressed="false" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none">RUN</button>
+      <button class="ctrl" id="act" type="button" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none">A · ACT</button>
+    </div>
+  </footer>
+</div>
+<script id="v3-content" type="application/json">
+{
+  "title": "Lina Siete Stories · Phase 5C Draft",
+  "intro": "Jackson Heights notebook (Chapter 1 + preserved Missing 31 Minutes clinic slice). A practice notebook, not legal advice. There is no score or penalty for respecting refusal.",
+  "world": {
+    "w": 384,
+    "h": 240
+  },
+  "playerRadius": 7,
+  "walkRun": {
+    "walk": 54,
+    "run": 96
+  },
+  "save": {
+    "key": "lina_siete_v3_draft_save_v1",
+    "version": 1,
+    "fields": {
+      "zone": {
+        "type": "enum",
+        "values": [
+          "corridor",
+          "post_office_lobby",
+          "parva_cafe",
+          "street",
+          "market"
+        ],
+        "default": "corridor"
+      },
+      "x": {
+        "type": "number",
+        "min": 0,
+        "max": 384,
+        "default": 192
+      },
+      "y": {
+        "type": "number",
+        "min": 0,
+        "max": 240,
+        "default": 158
+      },
+      "facing": {
+        "type": "enum",
+        "values": [
+          "n",
+          "s",
+          "e",
+          "w"
+        ],
+        "default": "n"
+      },
+      "day": {
+        "type": "enum",
+        "values": [
+          1,
+          2
+        ],
+        "default": 1
+      },
+      "theory": {
+        "type": "enum",
+        "values": [
+          "open",
+          "premature_alibi",
+          "revised_uncertain"
+        ],
+        "default": "open"
+      },
+      "saw_notice": {
+        "type": "bool",
+        "default": false
+      },
+      "saw_chalk": {
+        "type": "bool",
+        "default": false
+      },
+      "saw_sheet": {
+        "type": "bool",
+        "default": false
+      },
+      "witness_outcome": {
+        "type": "enum",
+        "values": [
+          "unset",
+          "refusal_respected",
+          "volunteered_buzzer"
+        ],
+        "default": "unset"
+      },
+      "case_complete": {
+        "type": "bool",
+        "default": false
+      },
+      "receipt_reading": {
+        "type": "enum",
+        "values": [
+          "unseen",
+          "questioned",
+          "left_unresolved"
+        ],
+        "default": "unseen"
+      },
+      "ending_seen": {
+        "type": "bool",
+        "default": false
+      },
+      "importedV2Summary": {
+        "type": "v2_summary_or_null",
+        "default": null,
+        "optional": true
+      },
+      "c1_mailbox": {
+        "type": "bool",
+        "default": false,
+        "optional": true
+      },
+      "c1_mural": {
+        "type": "bool",
+        "default": false,
+        "optional": true
+      },
+      "c1_clerk": {
+        "type": "bool",
+        "default": false,
+        "optional": true
+      },
+      "c1_folder": {
+        "type": "bool",
+        "default": false,
+        "optional": true
+      },
+      "c1_parva": {
+        "type": "bool",
+        "default": false,
+        "optional": true
+      },
+      "ch1_complete": {
+        "type": "bool",
+        "default": false,
+        "optional": true
+      },
+      "keepsake_library_card": {
+        "type": "bool",
+        "default": false,
+        "optional": true
+      },
+      "keepsake_pb_treats": {
+        "type": "bool",
+        "default": false,
+        "optional": true
+      },
+      "keepsake_stamp_card": {
+        "type": "bool",
+        "default": false,
+        "optional": true
+      }
+    }
+  },
+  "ambient": [
+    {
+      "label": "7 Train rumble overhead",
+      "seconds": 20
+    },
+    {
+      "label": "Offbeat dryer thump",
+      "seconds": 20
+    },
+    {
+      "label": "Distant storefront music",
+      "seconds": 20
+    }
+  ],
+  "neighbor": {
+    "room": "street",
+    "y": 164,
+    "x0": 40,
+    "x1": 344,
+    "speed": 34,
+    "wait": 1.6
+  },
+  "rooms": {
+    "corridor": {
+      "name": "37th Ave Hero Corridor · P.S. 69Q · 78-02 · Parva",
+      "ambientLabel": "37th Ave breeze · distant 7 Train rumble",
+      "blocks": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 384,
+          "h": 90
+        },
+        {
+          "x": 0,
+          "y": 90,
+          "w": 170,
+          "h": 12
+        },
+        {
+          "x": 214,
+          "y": 90,
+          "w": 86,
+          "h": 12
+        },
+        {
+          "x": 344,
+          "y": 90,
+          "w": 40,
+          "h": 12
+        },
+        {
+          "x": 0,
+          "y": 196,
+          "w": 384,
+          "h": 44
+        }
+      ],
+      "art": {
+        "sky": {
+          "y": 0,
+          "h": 112,
+          "color": "#7eaed4"
+        },
+        "back": [
+          {
+            "kind": "rect",
+            "x": 24,
+            "y": 6,
+            "w": 38,
+            "h": 7,
+            "color": "#f5efe1"
+          },
+          {
+            "kind": "rect",
+            "x": 32,
+            "y": 3,
+            "w": 20,
+            "h": 5,
+            "color": "#fffaf0"
+          },
+          {
+            "kind": "rect",
+            "x": 148,
+            "y": 5,
+            "w": 46,
+            "h": 6,
+            "color": "#f5efe1"
+          },
+          {
+            "kind": "rect",
+            "x": 286,
+            "y": 7,
+            "w": 42,
+            "h": 6,
+            "color": "#f5efe1"
+          },
+          {
+            "kind": "gridFloor",
+            "x": 0,
+            "y": 108,
+            "w": 384,
+            "h": 76,
+            "tile": 16,
+            "base": "#c9c2b2",
+            "alt": "#c1baaa",
+            "gridColor": "rgba(115,108,96,0.45)",
+            "speckles": true
+          },
+          {
+            "kind": "rect",
+            "x": 0,
+            "y": 184,
+            "w": 384,
+            "h": 4,
+            "color": "#9c9588"
+          },
+          {
+            "kind": "rect",
+            "x": 0,
+            "y": 188,
+            "w": 384,
+            "h": 2,
+            "color": "#6b675f"
+          },
+          {
+            "kind": "rect",
+            "x": 0,
+            "y": 190,
+            "w": 384,
+            "h": 50,
+            "color": "#464a52"
+          },
+          {
+            "kind": "dashes",
+            "x": 12,
+            "y": 214,
+            "w": 360,
+            "step": 32,
+            "dashW": 16,
+            "h": 3,
+            "color": "#d8d2be"
+          },
+          {
+            "kind": "rect",
+            "x": 116,
+            "y": 92,
+            "w": 20,
+            "h": 96,
+            "color": "#585c66"
+          },
+          {
+            "kind": "rect",
+            "x": 248,
+            "y": 92,
+            "w": 20,
+            "h": 96,
+            "color": "#585c66"
+          },
+          {
+            "kind": "rect",
+            "x": 116,
+            "y": 90,
+            "w": 20,
+            "h": 3,
+            "color": "#9c9588"
+          },
+          {
+            "kind": "rect",
+            "x": 248,
+            "y": 90,
+            "w": 20,
+            "h": 3,
+            "color": "#9c9588"
+          },
+          {
+            "kind": "crosswalk",
+            "x": 116,
+            "y": 108,
+            "w": 20,
+            "h": 76,
+            "stripeH": 6,
+            "gap": 6,
+            "color": "#f0ece1",
+            "adaLeft": {
+              "x": 109,
+              "y": 176
+            },
+            "adaRight": {
+              "x": 136,
+              "y": 176
+            }
+          },
+          {
+            "kind": "crosswalk",
+            "x": 248,
+            "y": 108,
+            "w": 20,
+            "h": 76,
+            "stripeH": 6,
+            "gap": 6,
+            "color": "#f0ece1",
+            "adaLeft": {
+              "x": 241,
+              "y": 176
+            },
+            "adaRight": {
+              "x": 268,
+              "y": 176
+            }
+          },
+          {
+            "kind": "rect",
+            "x": 117,
+            "y": 191,
+            "w": 18,
+            "h": 5,
+            "color": "#2a2e35"
+          },
+          {
+            "kind": "rect",
+            "x": 249,
+            "y": 191,
+            "w": 18,
+            "h": 5,
+            "color": "#2a2e35"
+          },
+          {
+            "kind": "brick",
+            "x": 4,
+            "y": 20,
+            "w": 110,
+            "h": 88,
+            "tones": [
+              "#9c4638",
+              "#aa5242",
+              "#8f3d30",
+              "#b55c4a"
+            ],
+            "mortar": "#753127",
+            "bw": 8,
+            "bh": 4
+          },
+          {
+            "kind": "limestone",
+            "x": 2,
+            "y": 14,
+            "w": 114,
+            "h": 8,
+            "tones": [
+              "#e8dac0",
+              "#dfd0b4",
+              "#ede2cb",
+              "#d8c7a9"
+            ],
+            "mortar": "#b8a68a",
+            "bw": 12,
+            "bh": 4
+          },
+          {
+            "kind": "rect",
+            "x": 4,
+            "y": 94,
+            "w": 110,
+            "h": 14,
+            "color": "#d8ccb4"
+          },
+          {
+            "kind": "windows",
+            "x": 12,
+            "y": 30,
+            "w": 14,
+            "h": 20,
+            "cols": 4,
+            "rows": 1,
+            "gapX": 11,
+            "gapY": 0,
+            "frame": "#2a2420",
+            "glass": "#4c708e",
+            "sill": "#e8dac0"
+          },
+          {
+            "kind": "windows",
+            "x": 12,
+            "y": 66,
+            "w": 14,
+            "h": 18,
+            "cols": 1,
+            "rows": 1,
+            "gapX": 0,
+            "gapY": 0,
+            "frame": "#2a2420",
+            "glass": "#4c708e",
+            "sill": "#e8dac0"
+          },
+          {
+            "kind": "windows",
+            "x": 86,
+            "y": 66,
+            "w": 14,
+            "h": 18,
+            "cols": 1,
+            "rows": 1,
+            "gapX": 0,
+            "gapY": 0,
+            "frame": "#2a2420",
+            "glass": "#4c708e",
+            "sill": "#e8dac0"
+          },
+          {
+            "kind": "sign",
+            "x": 18,
+            "y": 53,
+            "w": 82,
+            "h": 11,
+            "bg": "#1e3528",
+            "border": "#d9b566",
+            "textColor": "#fff5d6",
+            "lines": [
+              "P.S. 69Q · 77-02"
+            ],
+            "fontSize": 6
+          },
+          {
+            "kind": "door",
+            "x": 45,
+            "y": 74,
+            "w": 26,
+            "h": 32,
+            "frame": "#e8dac0",
+            "panel": "#2b4d3a",
+            "steps": true,
+            "stepColor": "#bfb39e"
+          },
+          {
+            "kind": "foliage",
+            "x": 4,
+            "y": 92,
+            "w": 22,
+            "h": 14,
+            "colors": [
+              "#356b43",
+              "#498c54",
+              "#2a5234"
+            ]
+          },
+          {
+            "kind": "fence",
+            "x": 4,
+            "y": 96,
+            "w": 34,
+            "h": 12,
+            "color": "#20262b"
+          },
+          {
+            "kind": "fence",
+            "x": 78,
+            "y": 96,
+            "w": 36,
+            "h": 12,
+            "color": "#20262b"
+          },
+          {
+            "kind": "brick",
+            "x": 138,
+            "y": 20,
+            "w": 16,
+            "h": 88,
+            "tones": [
+              "#a84e3d",
+              "#b55b48",
+              "#994436",
+              "#c06550",
+              "#9f4a3b"
+            ],
+            "mortar": "#753328",
+            "bw": 8,
+            "bh": 4
+          },
+          {
+            "kind": "brick",
+            "x": 230,
+            "y": 20,
+            "w": 16,
+            "h": 88,
+            "tones": [
+              "#a84e3d",
+              "#b55b48",
+              "#994436",
+              "#c06550",
+              "#9f4a3b"
+            ],
+            "mortar": "#753328",
+            "bw": 8,
+            "bh": 4
+          },
+          {
+            "kind": "limestone",
+            "x": 150,
+            "y": 14,
+            "w": 84,
+            "h": 94,
+            "tones": [
+              "#e8dac0",
+              "#dfd0b4",
+              "#ede2cb",
+              "#d8c7a9"
+            ],
+            "mortar": "#bfb095",
+            "bw": 12,
+            "bh": 6
+          },
+          {
+            "kind": "rect",
+            "x": 146,
+            "y": 10,
+            "w": 92,
+            "h": 6,
+            "color": "#ede2cb"
+          },
+          {
+            "kind": "rect",
+            "x": 146,
+            "y": 16,
+            "w": 92,
+            "h": 2,
+            "color": "#b59d76"
+          },
+          {
+            "kind": "windows",
+            "x": 158,
+            "y": 28,
+            "w": 14,
+            "h": 22,
+            "cols": 3,
+            "rows": 1,
+            "gapX": 12,
+            "gapY": 0,
+            "frame": "#593926",
+            "glass": "#5c7c94",
+            "sill": "#ede2cb"
+          },
+          {
+            "kind": "sign",
+            "x": 152,
+            "y": 54,
+            "w": 80,
+            "h": 12,
+            "bg": "#1a2d4f",
+            "border": "#e3be68",
+            "textColor": "#ffe89c",
+            "lines": [
+              "78-02 POST OFFICE"
+            ],
+            "fontSize": 6
+          },
+          {
+            "kind": "door",
+            "x": 176,
+            "y": 74,
+            "w": 32,
+            "h": 34,
+            "frame": "#593926",
+            "panel": "#a87d32",
+            "glass": "#f5d27a",
+            "steps": true,
+            "stepColor": "#d8ccb4",
+            "mat": true,
+            "matColor": "#1a2d4f",
+            "matTrim": "#f5d27a"
+          },
+          {
+            "kind": "rect",
+            "x": 226,
+            "y": 74,
+            "w": 18,
+            "h": 22,
+            "color": "#593926"
+          },
+          {
+            "kind": "rect",
+            "x": 228,
+            "y": 76,
+            "w": 14,
+            "h": 18,
+            "color": "#cbb082"
+          },
+          {
+            "kind": "rect",
+            "x": 230,
+            "y": 78,
+            "w": 5,
+            "h": 6,
+            "color": "#fff5d6"
+          },
+          {
+            "kind": "rect",
+            "x": 236,
+            "y": 82,
+            "w": 4,
+            "h": 5,
+            "color": "#d8c2f0"
+          },
+          {
+            "kind": "brick",
+            "x": 270,
+            "y": 20,
+            "w": 110,
+            "h": 88,
+            "tones": [
+              "#b56c4c",
+              "#c27958",
+              "#a15e41",
+              "#cc8664"
+            ],
+            "mortar": "#7a4530",
+            "bw": 8,
+            "bh": 4
+          },
+          {
+            "kind": "rect",
+            "x": 268,
+            "y": 14,
+            "w": 114,
+            "h": 6,
+            "color": "#e8dac0"
+          },
+          {
+            "kind": "windows",
+            "x": 278,
+            "y": 28,
+            "w": 14,
+            "h": 18,
+            "cols": 4,
+            "rows": 1,
+            "gapX": 11,
+            "gapY": 0,
+            "frame": "#2c1e16",
+            "glass": "#50728f",
+            "sill": "#e8dac0",
+            "flowerBox": true
+          },
+          {
+            "kind": "sign",
+            "x": 282,
+            "y": 50,
+            "w": 86,
+            "h": 12,
+            "bg": "#1f3b2c",
+            "border": "#e3be68",
+            "textColor": "#fff5d6",
+            "lines": [
+              "PARVA CAFE"
+            ],
+            "fontSize": 6
+          },
+          {
+            "kind": "awning",
+            "x": 270,
+            "y": 63,
+            "w": 110,
+            "h": 10,
+            "colorA": "#2a6b4e",
+            "colorB": "#f5ebd1",
+            "stripeW": 8
+          },
+          {
+            "kind": "rect",
+            "x": 276,
+            "y": 76,
+            "w": 28,
+            "h": 24,
+            "color": "#241b16"
+          },
+          {
+            "kind": "rect",
+            "x": 278,
+            "y": 78,
+            "w": 24,
+            "h": 20,
+            "color": "#ffe399"
+          },
+          {
+            "kind": "rect",
+            "x": 279,
+            "y": 89,
+            "w": 22,
+            "h": 2,
+            "color": "#8f6038"
+          },
+          {
+            "kind": "rect",
+            "x": 281,
+            "y": 86,
+            "w": 5,
+            "h": 3,
+            "color": "#d99546"
+          },
+          {
+            "kind": "rect",
+            "x": 288,
+            "y": 86,
+            "w": 5,
+            "h": 3,
+            "color": "#e6a856"
+          },
+          {
+            "kind": "rect",
+            "x": 295,
+            "y": 86,
+            "w": 4,
+            "h": 3,
+            "color": "#d99546"
+          },
+          {
+            "kind": "door",
+            "x": 308,
+            "y": 74,
+            "w": 28,
+            "h": 34,
+            "frame": "#2a5a42",
+            "panel": "#5e3c28",
+            "glass": "#ffe599",
+            "steps": false,
+            "mat": true,
+            "matColor": "#2a6b4e",
+            "matTrim": "#ffe27a"
+          },
+          {
+            "kind": "rect",
+            "x": 340,
+            "y": 76,
+            "w": 32,
+            "h": 24,
+            "color": "#241b16"
+          },
+          {
+            "kind": "rect",
+            "x": 342,
+            "y": 78,
+            "w": 28,
+            "h": 20,
+            "color": "#ffe399"
+          },
+          {
+            "kind": "rect",
+            "x": 355,
+            "y": 78,
+            "w": 2,
+            "h": 20,
+            "color": "#241b16"
+          },
+          {
+            "kind": "rect",
+            "x": 346,
+            "y": 89,
+            "w": 6,
+            "h": 5,
+            "color": "#fffdf5"
+          },
+          {
+            "kind": "rect",
+            "x": 360,
+            "y": 89,
+            "w": 6,
+            "h": 5,
+            "color": "#fffdf5"
+          },
+          {
+            "kind": "leaves",
+            "points": [
+              [
+                34,
+                152
+              ],
+              [
+                96,
+                162
+              ],
+              [
+                164,
+                174
+              ],
+              [
+                220,
+                158
+              ],
+              [
+                288,
+                172
+              ],
+              [
+                352,
+                166
+              ]
+            ],
+            "colors": [
+              "#c96d38",
+              "#d9a441",
+              "#a64d32"
+            ]
+          },
+          {
+            "kind": "car",
+            "x": 26,
+            "y": 202,
+            "w": 54,
+            "h": 24,
+            "body": "#3e6b8c",
+            "roof": "#598bb0",
+            "glass": "#c9e4f5"
+          },
+          {
+            "kind": "car",
+            "x": 162,
+            "y": 204,
+            "w": 56,
+            "h": 24,
+            "body": "#a84e3d",
+            "roof": "#c76856",
+            "glass": "#d6e6f0"
+          },
+          {
+            "kind": "car",
+            "x": 294,
+            "y": 202,
+            "w": 54,
+            "h": 24,
+            "body": "#e0c068",
+            "roof": "#f0d78c",
+            "glass": "#c9e4f5"
+          },
+          {
+            "kind": "sign",
+            "x": 4,
+            "y": 148,
+            "w": 38,
+            "h": 12,
+            "bg": "#1d4d38",
+            "border": "#fffdf5",
+            "textColor": "#ffe89c",
+            "lines": [
+              "← 7 TRN"
+            ],
+            "fontSize": 5
+          }
+        ],
+        "mid": [
+          {
+            "kind": "postbox",
+            "x": 142,
+            "y": 100,
+            "relay": true
+          },
+          {
+            "kind": "bench",
+            "x": 214,
+            "y": 108,
+            "w": 24
+          },
+          {
+            "kind": "hydrant",
+            "x": 138,
+            "y": 170
+          },
+          {
+            "kind": "table",
+            "x": 274,
+            "y": 112,
+            "w": 18,
+            "h": 12,
+            "top": "#a66b3c",
+            "edge": "#6e432c",
+            "cups": true,
+            "chairs": false
+          },
+          {
+            "kind": "table",
+            "x": 350,
+            "y": 112,
+            "w": 18,
+            "h": 12,
+            "top": "#a66b3c",
+            "edge": "#6e432c",
+            "cups": true,
+            "chairs": false
+          },
+          {
+            "kind": "tree",
+            "x": 100,
+            "y": 116,
+            "scale": 0.9
+          },
+          {
+            "kind": "tree",
+            "x": 240,
+            "y": 116,
+            "scale": 0.85
+          },
+          {
+            "kind": "streetlamp",
+            "x": 114,
+            "y": 118,
+            "h": 48,
+            "signLines": [
+              "37 AVE",
+              "78 ST"
+            ]
+          },
+          {
+            "kind": "streetlamp",
+            "x": 246,
+            "y": 118,
+            "h": 48,
+            "signLines": [
+              "37 AVE",
+              "79 ST"
+            ]
+          },
+          {
+            "kind": "bird",
+            "x": 64,
+            "y": 162,
+            "phase": 0.4
+          },
+          {
+            "kind": "bird",
+            "x": 78,
+            "y": 168,
+            "phase": 2.1
+          },
+          {
+            "kind": "bird",
+            "x": 204,
+            "y": 170,
+            "phase": 1.3
+          },
+          {
+            "kind": "bird",
+            "x": 326,
+            "y": 168,
+            "phase": 3
+          },
+          {
+            "kind": "folder",
+            "x": 96,
+            "y": 126,
+            "hideWhen": {
+              "c1_folder": true
+            }
+          },
+          {
+            "kind": "token",
+            "x": 20,
+            "y": 110,
+            "color": "#d49a5a",
+            "label": "PB",
+            "hideWhen": {
+              "keepsake_pb_treats": true
+            }
+          },
+          {
+            "kind": "token",
+            "x": 226,
+            "y": 124,
+            "color": "#a87bc4",
+            "label": "LC",
+            "hideWhen": {
+              "keepsake_library_card": true
+            }
+          },
+          {
+            "kind": "token",
+            "x": 288,
+            "y": 128,
+            "color": "#e6b86a",
+            "label": "SC",
+            "hideWhen": {
+              "keepsake_stamp_card": true
+            }
+          }
+        ]
+      }
+    },
+    "post_office_lobby": {
+      "name": "78-02 Post Office Lobby · 1940 WPA Interior",
+      "ambientLabel": "Quiet marble lobby · brass P.O. boxes",
+      "blocks": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 384,
+          "h": 74
+        },
+        {
+          "x": 0,
+          "y": 74,
+          "w": 18,
+          "h": 166
+        },
+        {
+          "x": 366,
+          "y": 74,
+          "w": 18,
+          "h": 166
+        },
+        {
+          "x": 68,
+          "y": 88,
+          "w": 248,
+          "h": 26
+        },
+        {
+          "x": 0,
+          "y": 224,
+          "w": 164,
+          "h": 16
+        },
+        {
+          "x": 220,
+          "y": 224,
+          "w": 164,
+          "h": 16
+        }
+      ],
+      "art": {
+        "sky": {
+          "y": 0,
+          "h": 240,
+          "color": "#2a1d17"
+        },
+        "back": [
+          {
+            "kind": "gridFloor",
+            "x": 18,
+            "y": 74,
+            "w": 348,
+            "h": 166,
+            "tile": 16,
+            "base": "#e8dfd0",
+            "alt": "#d9ccb7",
+            "gridColor": "rgba(184,154,88,0.42)",
+            "speckles": true
+          },
+          {
+            "kind": "rect",
+            "x": 0,
+            "y": 0,
+            "w": 18,
+            "h": 240,
+            "color": "#6e4934"
+          },
+          {
+            "kind": "rect",
+            "x": 366,
+            "y": 0,
+            "w": 18,
+            "h": 240,
+            "color": "#6e4934"
+          },
+          {
+            "kind": "rect",
+            "x": 0,
+            "y": 224,
+            "w": 164,
+            "h": 16,
+            "color": "#593926"
+          },
+          {
+            "kind": "rect",
+            "x": 220,
+            "y": 224,
+            "w": 164,
+            "h": 16,
+            "color": "#593926"
+          },
+          {
+            "kind": "limestone",
+            "x": 0,
+            "y": 0,
+            "w": 384,
+            "h": 74,
+            "tones": [
+              "#e8dac0",
+              "#dfd0b4",
+              "#ede2cb",
+              "#d8c7a9"
+            ],
+            "mortar": "#c2b296",
+            "bw": 16,
+            "bh": 8
+          },
+          {
+            "kind": "rect",
+            "x": 0,
+            "y": 60,
+            "w": 384,
+            "h": 14,
+            "color": "#6b442d"
+          },
+          {
+            "kind": "rect",
+            "x": 0,
+            "y": 58,
+            "w": 384,
+            "h": 3,
+            "color": "#d4af5f"
+          },
+          {
+            "kind": "artwork",
+            "x": 92,
+            "y": 8,
+            "w": 200,
+            "h": 46,
+            "frame": "#593926",
+            "gold": "#e3be68",
+            "skyTop": "#f2b866",
+            "skyMid": "#f7d68d",
+            "ground": "#8ec2a3",
+            "trackY": 34
+          },
+          {
+            "kind": "lockers",
+            "x": 26,
+            "y": 12,
+            "cols": 6,
+            "rows": 4,
+            "cellW": 8,
+            "cellH": 10,
+            "bg": "#2a1d17",
+            "brass": "#c79e4a",
+            "slot": "#5c4119"
+          },
+          {
+            "kind": "lockers",
+            "x": 306,
+            "y": 12,
+            "cols": 6,
+            "rows": 4,
+            "cellW": 8,
+            "cellH": 10,
+            "bg": "#2a1d17",
+            "brass": "#c79e4a",
+            "slot": "#5c4119"
+          },
+          {
+            "kind": "lockers",
+            "x": 3,
+            "y": 84,
+            "cols": 1,
+            "rows": 7,
+            "cellW": 12,
+            "cellH": 16,
+            "bg": "#2a1d17",
+            "brass": "#c79e4a",
+            "slot": "#4d3515"
+          },
+          {
+            "kind": "lockers",
+            "x": 369,
+            "y": 84,
+            "cols": 1,
+            "rows": 7,
+            "cellW": 12,
+            "cellH": 16,
+            "bg": "#2a1d17",
+            "brass": "#c79e4a",
+            "slot": "#4d3515"
+          },
+          {
+            "kind": "sign",
+            "x": 146,
+            "y": 55,
+            "w": 92,
+            "h": 9,
+            "bg": "#3b2416",
+            "border": "#e3be68",
+            "textColor": "#ffe89c",
+            "lines": [
+              "1940 WPA MURAL"
+            ],
+            "fontSize": 5
+          },
+          {
+            "kind": "sunbeam",
+            "x1": 66,
+            "x2": 132,
+            "y1": 74,
+            "y2": 214,
+            "bx1": 98,
+            "bx2": 184,
+            "color": "rgba(255,232,160,0.16)"
+          },
+          {
+            "kind": "sunbeam",
+            "x1": 234,
+            "x2": 294,
+            "y1": 74,
+            "y2": 214,
+            "bx1": 256,
+            "bx2": 332,
+            "color": "rgba(255,232,160,0.15)"
+          },
+          {
+            "kind": "rect",
+            "x": 166,
+            "y": 206,
+            "w": 52,
+            "h": 18,
+            "color": "#1a2d4f"
+          },
+          {
+            "kind": "sign",
+            "x": 170,
+            "y": 209,
+            "w": 44,
+            "h": 12,
+            "bg": "#f5d27a",
+            "border": "#1a2d4f",
+            "textColor": "#1a2d4f",
+            "lines": [
+              "37 AVE"
+            ],
+            "fontSize": 6
+          }
+        ],
+        "behindCounter": [
+          {
+            "kind": "npc",
+            "x": 192,
+            "y": 108,
+            "shirt": "#4d7ec4",
+            "hair": "#2a2230",
+            "pants": "#233252",
+            "skin": "#e8b996"
+          }
+        ],
+        "mid": [
+          {
+            "kind": "counter",
+            "x": 68,
+            "y": 88,
+            "w": 248,
+            "h": 28,
+            "body": "#6e432c",
+            "top": "#f2e8d5",
+            "trim": "#d4af5f",
+            "grille": true,
+            "grilleColor": "#d4af5f"
+          },
+          {
+            "kind": "rect",
+            "x": 96,
+            "y": 82,
+            "w": 10,
+            "h": 6,
+            "color": "#ffd86b"
+          },
+          {
+            "kind": "rect",
+            "x": 100,
+            "y": 87,
+            "w": 2,
+            "h": 4,
+            "color": "#593926"
+          },
+          {
+            "kind": "rect",
+            "x": 262,
+            "y": 85,
+            "w": 14,
+            "h": 6,
+            "color": "#fffdf5"
+          },
+          {
+            "kind": "rect",
+            "x": 266,
+            "y": 87,
+            "w": 5,
+            "h": 2,
+            "color": "#c73e4c"
+          }
+        ]
+      }
+    },
+    "parva_cafe": {
+      "name": "Parva Bakeshop & Cafe · 37th Ave & 79th St",
+      "ambientLabel": "Warm espresso steam · soft bakery chatter",
+      "blocks": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 384,
+          "h": 74
+        },
+        {
+          "x": 0,
+          "y": 74,
+          "w": 18,
+          "h": 166
+        },
+        {
+          "x": 366,
+          "y": 74,
+          "w": 18,
+          "h": 166
+        },
+        {
+          "x": 56,
+          "y": 88,
+          "w": 272,
+          "h": 26
+        },
+        {
+          "x": 52,
+          "y": 160,
+          "w": 44,
+          "h": 22
+        },
+        {
+          "x": 288,
+          "y": 160,
+          "w": 44,
+          "h": 22
+        },
+        {
+          "x": 0,
+          "y": 224,
+          "w": 164,
+          "h": 16
+        },
+        {
+          "x": 220,
+          "y": 224,
+          "w": 164,
+          "h": 16
+        }
+      ],
+      "art": {
+        "sky": {
+          "y": 0,
+          "h": 240,
+          "color": "#2b2019"
+        },
+        "back": [
+          {
+            "kind": "gridFloor",
+            "x": 18,
+            "y": 74,
+            "w": 348,
+            "h": 166,
+            "tile": 16,
+            "base": "#d6a47e",
+            "alt": "#efe3cd",
+            "gridColor": "rgba(130,90,60,0.22)",
+            "speckles": false
+          },
+          {
+            "kind": "rect",
+            "x": 0,
+            "y": 0,
+            "w": 18,
+            "h": 240,
+            "color": "#4d3324"
+          },
+          {
+            "kind": "rect",
+            "x": 366,
+            "y": 0,
+            "w": 18,
+            "h": 240,
+            "color": "#4d3324"
+          },
+          {
+            "kind": "rect",
+            "x": 0,
+            "y": 224,
+            "w": 164,
+            "h": 16,
+            "color": "#3b2418"
+          },
+          {
+            "kind": "rect",
+            "x": 220,
+            "y": 224,
+            "w": 164,
+            "h": 16,
+            "color": "#3b2418"
+          },
+          {
+            "kind": "rect",
+            "x": 0,
+            "y": 0,
+            "w": 384,
+            "h": 74,
+            "color": "#3d6e58"
+          },
+          {
+            "kind": "rect",
+            "x": 0,
+            "y": 60,
+            "w": 384,
+            "h": 14,
+            "color": "#6e432c"
+          },
+          {
+            "kind": "rect",
+            "x": 0,
+            "y": 58,
+            "w": 384,
+            "h": 3,
+            "color": "#f2c94c"
+          },
+          {
+            "kind": "chalkboard",
+            "x": 120,
+            "y": 12,
+            "w": 144,
+            "h": 40,
+            "bg": "#1f2924",
+            "border": "#d9b566",
+            "textColor": "#fff5d6",
+            "lines": [
+              "PANDEBONO · $2",
+              "CORTADO   · $4"
+            ]
+          },
+          {
+            "kind": "rect",
+            "x": 34,
+            "y": 14,
+            "w": 54,
+            "h": 38,
+            "color": "#181216"
+          },
+          {
+            "kind": "rect",
+            "x": 38,
+            "y": 18,
+            "w": 46,
+            "h": 30,
+            "color": "#ffe599"
+          },
+          {
+            "kind": "rect",
+            "x": 60,
+            "y": 18,
+            "w": 2,
+            "h": 30,
+            "color": "#fffdf5"
+          },
+          {
+            "kind": "rect",
+            "x": 296,
+            "y": 14,
+            "w": 54,
+            "h": 38,
+            "color": "#181216"
+          },
+          {
+            "kind": "rect",
+            "x": 300,
+            "y": 18,
+            "w": 46,
+            "h": 30,
+            "color": "#ffe599"
+          },
+          {
+            "kind": "rect",
+            "x": 322,
+            "y": 18,
+            "w": 2,
+            "h": 30,
+            "color": "#fffdf5"
+          },
+          {
+            "kind": "sunbeam",
+            "x1": 38,
+            "x2": 96,
+            "y1": 74,
+            "y2": 206,
+            "bx1": 70,
+            "bx2": 146,
+            "color": "rgba(255,232,160,0.16)"
+          },
+          {
+            "kind": "sunbeam",
+            "x1": 274,
+            "x2": 342,
+            "y1": 74,
+            "y2": 206,
+            "bx1": 294,
+            "bx2": 358,
+            "color": "rgba(255,232,160,0.16)"
+          },
+          {
+            "kind": "rect",
+            "x": 166,
+            "y": 206,
+            "w": 52,
+            "h": 18,
+            "color": "#2a6b4e"
+          },
+          {
+            "kind": "sign",
+            "x": 170,
+            "y": 209,
+            "w": 44,
+            "h": 12,
+            "bg": "#ffe27a",
+            "border": "#1d4d38",
+            "textColor": "#1d4d38",
+            "lines": [
+              "37 AVE"
+            ],
+            "fontSize": 6
+          }
+        ],
+        "behindCounter": [
+          {
+            "kind": "npc",
+            "x": 124,
+            "y": 108,
+            "shirt": "#2a5a42",
+            "hair": "#3b2419",
+            "pants": "#232836",
+            "skin": "#dca079"
+          }
+        ],
+        "mid": [
+          {
+            "kind": "counter",
+            "x": 56,
+            "y": 88,
+            "w": 272,
+            "h": 26,
+            "body": "#6e432c",
+            "top": "#f2e8d5",
+            "trim": "#d4af5f",
+            "grille": false
+          },
+          {
+            "kind": "machine",
+            "x": 74,
+            "y": 74,
+            "w": 34,
+            "h": 20
+          },
+          {
+            "kind": "displayCase",
+            "x": 196,
+            "y": 78,
+            "w": 112,
+            "h": 22,
+            "count": 6,
+            "itemColor": "#d99546",
+            "topColor": "#f7c873"
+          },
+          {
+            "kind": "table",
+            "x": 52,
+            "y": 160,
+            "w": 44,
+            "h": 22,
+            "top": "#a66b3c",
+            "edge": "#6e432c",
+            "cups": true,
+            "chairs": true
+          },
+          {
+            "kind": "table",
+            "x": 288,
+            "y": 160,
+            "w": 44,
+            "h": 22,
+            "top": "#a66b3c",
+            "edge": "#6e432c",
+            "cups": true,
+            "chairs": true
+          },
+          {
+            "kind": "npc",
+            "x": 310,
+            "y": 162,
+            "shirt": "#c95c78",
+            "hair": "#2e1d19",
+            "pants": "#2d3b59",
+            "skin": "#e0aa84"
+          }
+        ]
+      }
+    },
+    "street": {
+      "name": "Under the 7 · Jackson Heights",
+      "blocks": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 384,
+          "h": 40
+        },
+        {
+          "x": 0,
+          "y": 40,
+          "w": 150,
+          "h": 28
+        },
+        {
+          "x": 230,
+          "y": 40,
+          "w": 154,
+          "h": 28
+        },
+        {
+          "x": 28,
+          "y": 112,
+          "w": 16,
+          "h": 14
+        },
+        {
+          "x": 338,
+          "y": 148,
+          "w": 18,
+          "h": 14
+        }
+      ]
+    },
+    "market": {
+      "name": "Doña Marisol's Market",
+      "blocks": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 16,
+          "h": 240
+        },
+        {
+          "x": 368,
+          "y": 0,
+          "w": 16,
+          "h": 240
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 384,
+          "h": 28
+        },
+        {
+          "x": 32,
+          "y": 36,
+          "w": 320,
+          "h": 58
+        },
+        {
+          "x": 20,
+          "y": 120,
+          "w": 42,
+          "h": 62
+        },
+        {
+          "x": 322,
+          "y": 120,
+          "w": 42,
+          "h": 62
+        },
+        {
+          "x": 0,
+          "y": 216,
+          "w": 146,
+          "h": 24
+        },
+        {
+          "x": 238,
+          "y": 216,
+          "w": 146,
+          "h": 24
+        }
+      ]
+    }
+  },
+  "exits": [
+    {
+      "id": "to_lobby",
+      "room": "corridor",
+      "x": 174,
+      "y": 102,
+      "w": 36,
+      "h": 20,
+      "to": "post_office_lobby",
+      "spawn": {
+        "x": 192,
+        "y": 180,
+        "facing": "n"
+      }
+    },
+    {
+      "id": "lobby_to_corridor",
+      "room": "post_office_lobby",
+      "x": 168,
+      "y": 200,
+      "w": 48,
+      "h": 22,
+      "to": "corridor",
+      "spawn": {
+        "x": 192,
+        "y": 142,
+        "facing": "s"
+      }
+    },
+    {
+      "id": "to_parva",
+      "room": "corridor",
+      "x": 304,
+      "y": 102,
+      "w": 36,
+      "h": 20,
+      "to": "parva_cafe",
+      "spawn": {
+        "x": 192,
+        "y": 180,
+        "facing": "n"
+      }
+    },
+    {
+      "id": "parva_to_corridor",
+      "room": "parva_cafe",
+      "x": 168,
+      "y": 200,
+      "w": 48,
+      "h": 22,
+      "to": "corridor",
+      "spawn": {
+        "x": 322,
+        "y": 142,
+        "facing": "s"
+      }
+    },
+    {
+      "id": "to_street",
+      "room": "corridor",
+      "x": 10,
+      "y": 142,
+      "w": 22,
+      "h": 40,
+      "to": "street",
+      "spawn": {
+        "x": 328,
+        "y": 118,
+        "facing": "w"
+      }
+    },
+    {
+      "id": "to_corridor",
+      "room": "street",
+      "x": 356,
+      "y": 98,
+      "w": 20,
+      "h": 38,
+      "to": "corridor",
+      "spawn": {
+        "x": 54,
+        "y": 160,
+        "facing": "e"
+      }
+    },
+    {
+      "id": "to_market",
+      "room": "street",
+      "x": 158,
+      "y": 46,
+      "w": 64,
+      "h": 26,
+      "to": "market",
+      "spawn": {
+        "x": 192,
+        "y": 170,
+        "facing": "n"
+      }
+    },
+    {
+      "id": "to_street",
+      "room": "market",
+      "x": 160,
+      "y": 196,
+      "w": 68,
+      "h": 36,
+      "to": "street",
+      "spawn": {
+        "x": 192,
+        "y": 108,
+        "facing": "s"
+      }
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "ps69_sign",
+      "room": "corridor",
+      "x": 58,
+      "y": 122,
+      "r": 28,
+      "label": "P.S. 69Q · 77-02",
+      "scene": "ps69_sign"
+    },
+    {
+      "id": "c1_folder",
+      "room": "corridor",
+      "x": 102,
+      "y": 142,
+      "r": 26,
+      "label": "Yellow folder",
+      "scene": "c1_folder",
+      "spencerPause": true
+    },
+    {
+      "id": "ps69_treats",
+      "room": "corridor",
+      "x": 26,
+      "y": 126,
+      "r": 18,
+      "label": "PB treats pouch",
+      "scene": "ps69_treats"
+    },
+    {
+      "id": "c1_mailbox",
+      "room": "corridor",
+      "x": 148,
+      "y": 128,
+      "r": 24,
+      "label": "78-02 Mailbox",
+      "scene": "c1_mailbox"
+    },
+    {
+      "id": "po_door_in",
+      "room": "corridor",
+      "x": 192,
+      "y": 118,
+      "r": 22,
+      "label": "Enter 78-02 Post Office",
+      "exit": "to_lobby"
+    },
+    {
+      "id": "po_bulletin",
+      "room": "corridor",
+      "x": 234,
+      "y": 124,
+      "r": 22,
+      "label": "Bulletin board",
+      "scene": "po_bulletin"
+    },
+    {
+      "id": "parva_stamp",
+      "room": "corridor",
+      "x": 288,
+      "y": 140,
+      "r": 22,
+      "label": "Menu board card",
+      "scene": "parva_stamp"
+    },
+    {
+      "id": "parva_door_in",
+      "room": "corridor",
+      "x": 322,
+      "y": 118,
+      "r": 22,
+      "label": "Enter Parva Cafe",
+      "exit": "to_parva"
+    },
+    {
+      "id": "walk_7train",
+      "room": "corridor",
+      "x": 22,
+      "y": 162,
+      "r": 24,
+      "label": "7-Train Corner · Market",
+      "exit": "to_street"
+    },
+    {
+      "id": "c1_clerk",
+      "room": "post_office_lobby",
+      "x": 192,
+      "y": 132,
+      "r": 34,
+      "label": "Postal Clerk",
+      "scene": "c1_clerk"
+    },
+    {
+      "id": "po_mural",
+      "room": "post_office_lobby",
+      "x": 118,
+      "y": 132,
+      "r": 28,
+      "label": "1940 WPA Mural",
+      "scene": "po_mural"
+    },
+    {
+      "id": "po_door_out",
+      "room": "post_office_lobby",
+      "x": 192,
+      "y": 206,
+      "r": 28,
+      "label": "Exit to 37th Ave",
+      "exit": "lobby_to_corridor"
+    },
+    {
+      "id": "parva_barista",
+      "room": "parva_cafe",
+      "x": 124,
+      "y": 132,
+      "r": 30,
+      "label": "Barista",
+      "scene": "parva_barista"
+    },
+    {
+      "id": "c1_parva",
+      "room": "parva_cafe",
+      "x": 274,
+      "y": 168,
+      "r": 36,
+      "label": "Andrea · Parva Cafe",
+      "scene": "c1_parva"
+    },
+    {
+      "id": "parva_door_out",
+      "room": "parva_cafe",
+      "x": 192,
+      "y": 206,
+      "r": 28,
+      "label": "Exit to 37th Ave",
+      "exit": "parva_to_corridor"
+    },
+    {
+      "id": "walk_corridor",
+      "room": "street",
+      "x": 358,
+      "y": 116,
+      "r": 24,
+      "label": "To 37th Ave Corridor",
+      "exit": "to_corridor"
+    },
+    {
+      "id": "notice",
+      "room": "street",
+      "x": 286,
+      "y": 96,
+      "r": 28,
+      "label": "Final notice",
+      "scene": "notice"
+    },
+    {
+      "id": "chalk",
+      "room": "street",
+      "x": 124,
+      "y": 136,
+      "r": 26,
+      "label": "Damp chalk",
+      "scene": "chalk",
+      "spencerPause": true
+    },
+    {
+      "id": "receipt",
+      "room": "street",
+      "x": 312,
+      "y": 186,
+      "r": 24,
+      "label": "Soaked slip",
+      "scene": "receipt"
+    },
+    {
+      "id": "door_in",
+      "room": "street",
+      "x": 192,
+      "y": 72,
+      "r": 26,
+      "label": "Market door",
+      "exit": "to_market"
+    },
+    {
+      "id": "door_out",
+      "room": "market",
+      "x": 192,
+      "y": 206,
+      "r": 28,
+      "label": "Street door",
+      "exit": "to_street"
+    },
+    {
+      "id": "sheet",
+      "room": "market",
+      "x": 128,
+      "y": 124,
+      "r": 28,
+      "label": "Sign-in sheet",
+      "scene": "sheet"
+    },
+    {
+      "id": "marisol",
+      "room": "market",
+      "x": 206,
+      "y": 122,
+      "r": 32,
+      "label": "Doña Marisol",
+      "scene": "marisol"
+    },
+    {
+      "id": "delivery_map",
+      "room": "street",
+      "x": 70,
+      "y": 102,
+      "r": 24,
+      "label": "Neighbors' map",
+      "scene": "delivery_map",
+      "when": {
+        "day": 2,
+        "witness_outcome": "refusal_respected"
+      }
+    },
+    {
+      "id": "buzzer_log",
+      "room": "street",
+      "x": 300,
+      "y": 102,
+      "r": 24,
+      "label": "Buzzer log",
+      "scene": "buzzer_log",
+      "when": {
+        "day": 2,
+        "witness_outcome": "volunteered_buzzer"
+      }
+    }
+  ],
+  "decals": [
+    {
+      "id": "flyer",
+      "kind": "flyer",
+      "room": "street",
+      "x": 250,
+      "y": 42
+    },
+    {
+      "id": "notice",
+      "kind": "paper",
+      "room": "street",
+      "x": 268,
+      "y": 44,
+      "title": "7:14",
+      "tone": "notice"
+    },
+    {
+      "id": "chalk",
+      "kind": "chalk",
+      "room": "street",
+      "x": 116,
+      "y": 128
+    },
+    {
+      "id": "receipt",
+      "kind": "paper",
+      "room": "street",
+      "x": 300,
+      "y": 172,
+      "title": "SLIP",
+      "tone": "stained"
+    },
+    {
+      "id": "map",
+      "kind": "paper",
+      "room": "street",
+      "x": 56,
+      "y": 84,
+      "title": "MAP",
+      "tone": "map",
+      "when": {
+        "day": 2,
+        "witness_outcome": "refusal_respected"
+      }
+    },
+    {
+      "id": "log",
+      "kind": "paper",
+      "room": "street",
+      "x": 286,
+      "y": 84,
+      "title": "LOG",
+      "tone": "log",
+      "when": {
+        "day": 2,
+        "witness_outcome": "volunteered_buzzer"
+      }
+    },
+    {
+      "id": "to_corridor_tag",
+      "kind": "tag",
+      "room": "street",
+      "x": 332,
+      "y": 80,
+      "w": 46,
+      "h": 12,
+      "bg": "#1d4d38",
+      "border": "#fffdf5",
+      "textColor": "#ffe89c",
+      "text": "37 AVE→"
+    }
+  ],
+  "scenes": {
+    "ps69_sign": {
+      "title": "P.S. 69Q · 77-02 37th Ave",
+      "lines": [
+        {
+          "text": "Historic red-brick Jackson Heights public elementary school on 37th Ave."
+        },
+        {
+          "text": "Check by the sidewalk tree just east of the entrance if you're looking for clues!"
+        }
+      ]
+    },
+    "c1_mailbox": {
+      "title": "Mailbox · 78-02 Post Office",
+      "lines": [
+        {
+          "text": "A rubber-banded bundle of tenant notices sits jammed inside the blue chute.",
+          "when": {
+            "c1_mailbox": false
+          }
+        },
+        {
+          "text": "Jusselia: \"Whoa—these are stamped '78-02 ANNEX'. That isn't a normal postmark!\"",
+          "when": {
+            "c1_mailbox": false
+          }
+        },
+        {
+          "text": "Next stop: step through the brass doors and ask the Postal Clerk inside.",
+          "when": {
+            "c1_mailbox": false
+          }
+        },
+        {
+          "text": "The chute is clear now. Ask the Postal Clerk inside 78-02.",
+          "when": {
+            "c1_mailbox": true
+          }
+        }
+      ],
+      "grants": {
+        "c1_mailbox": true
+      }
+    },
+    "po_mural": {
+      "title": "1940 New Deal Mural · 78-02 Lobby",
+      "lines": [
+        {
+          "text": "Above the brass P.O. boxes stretches the 1940 WPA mural of Jackson Heights: warm sunrise clouds over brick garden apartments and the elevated 7 Train gliding across steel trestles."
+        },
+        {
+          "text": "The paint is crisp for eighty-six years old. The Postal Clerk says the '78-02 ANNEX' stamp hasn't been used since the year this mural went up."
+        }
+      ],
+      "grants": {
+        "c1_mural": true
+      }
+    },
+    "c1_clerk": {
+      "title": "Postal Clerk · 78-02 Lobby",
+      "lines": [
+        {
+          "text": "Postal Clerk: \"Afternoon, Jusselia! Check the blue mailbox outside on 37th Ave—something odd was dropped in this morning.\"",
+          "when": {
+            "c1_mailbox": false
+          }
+        },
+        {
+          "text": "Postal Clerk: \"We haven't used the '78-02 ANNEX' stamp since the 1940 mural went up!\"",
+          "when": {
+            "c1_mailbox": true,
+            "c1_clerk": false
+          }
+        },
+        {
+          "text": "Postal Clerk: \"Whoever dropped those notices crossed 78th St west toward P.S. 69Q—look by the tree for a yellow folder.\"",
+          "when": {
+            "c1_mailbox": true,
+            "c1_clerk": false
+          }
+        },
+        {
+          "text": "Postal Clerk: \"Cross 78th St west to P.S. 69Q for the yellow folder, then visit Andrea inside Parva Cafe on 79th St!\"",
+          "when": {
+            "c1_clerk": true
+          }
+        }
+      ],
+      "conditionalGrants": [
+        {
+          "when": {
+            "c1_mailbox": true,
+            "c1_clerk": false
+          },
+          "set": {
+            "c1_clerk": true
+          }
+        }
+      ]
+    },
+    "c1_folder": {
+      "title": "Yellow Folder · P.S. 69Q",
+      "lines": [
+        {
+          "text": "A bright yellow folder dropped beside the P.S. 69Q tree. Talk to the Postal Clerk inside 78-02 first!",
+          "when": {
+            "c1_clerk": false
+          }
+        },
+        {
+          "text": "Jusselia pulls out a crumpled route sheet listing buildings across 37th Ave.",
+          "when": {
+            "c1_clerk": true,
+            "c1_folder": false
+          }
+        },
+        {
+          "text": "Spencer sniffs the corner and barks—it smells like roasted coffee and warm pandebono!",
+          "when": {
+            "c1_clerk": true,
+            "c1_folder": false
+          }
+        },
+        {
+          "text": "Next stop: cross east past 78-02 Post Office and step inside Parva Cafe on 79th St.",
+          "when": {
+            "c1_clerk": true,
+            "c1_folder": false
+          }
+        },
+        {
+          "text": "Already logged! Bring the route sheet east inside Parva Cafe to Andrea.",
+          "when": {
+            "c1_folder": true
+          }
+        }
+      ],
+      "conditionalGrants": [
+        {
+          "when": {
+            "c1_clerk": true,
+            "c1_folder": false
+          },
+          "set": {
+            "c1_folder": true
+          }
+        }
+      ]
+    },
+    "parva_barista": {
+      "title": "Barista · Parva Cafe",
+      "lines": [
+        {
+          "text": "Barista: \"If you catch the pandebono tray while it's still steaming, you've officially won the day.\""
+        },
+        {
+          "text": "Barista: \"Cortado is $4, pandebono is $2. Andrea is waiting over by the east corner table!\""
+        }
+      ]
+    },
+    "c1_parva": {
+      "title": "Andrea · Parva Cafe",
+      "lines": [
+        {
+          "text": "Andrea: \"Grab a warm pandebono! Check the 78-02 mailbox, ask the clerk inside, and grab the yellow folder outside P.S. 69Q first.\"",
+          "when": {
+            "c1_folder": false
+          }
+        },
+        {
+          "text": "Andrea: \"Wait a second—this '78-02 ANNEX' stamp matches the phantom courier off the 7:14 Express!\"",
+          "when": {
+            "c1_folder": true,
+            "ch1_complete": false
+          }
+        },
+        {
+          "text": "Chapter 1 Complete: The Misdirected Notice. Progress saved offline.",
+          "when": {
+            "c1_folder": true,
+            "ch1_complete": false
+          }
+        },
+        {
+          "text": "Next up: walk west past P.S. 69Q to the 7-Train Corner & Doña Marisol's Market—or roam the 37th Ave corridor!",
+          "when": {
+            "c1_folder": true,
+            "ch1_complete": false
+          }
+        },
+        {
+          "text": "Andrea: \"Cortado's on me whenever you want to explore Jackson Heights!\"",
+          "when": {
+            "ch1_complete": true
+          }
+        }
+      ],
+      "conditionalGrants": [
+        {
+          "when": {
+            "c1_folder": true,
+            "ch1_complete": false
+          },
+          "set": {
+            "c1_parva": true,
+            "ch1_complete": true
+          }
+        }
+      ]
+    },
+    "po_bulletin": {
+      "title": "Bulletin Board · Old Library Card",
+      "lines": [
+        {
+          "text": "Peeking out beneath the community flyers: a well-loved Queens Library card with faded purple date stamps.",
+          "when": {
+            "keepsake_library_card": false
+          }
+        },
+        {
+          "text": "Spencer tilts his head at the tiny dog-eared corner. (Optional keepsake logged — no score.)",
+          "when": {
+            "keepsake_library_card": false
+          }
+        },
+        {
+          "text": "Community flyers about block gardening and plant swaps fill the board.",
+          "when": {
+            "keepsake_library_card": true
+          }
+        }
+      ],
+      "grants": {
+        "keepsake_library_card": true
+      }
+    },
+    "ps69_treats": {
+      "title": "Kraft Pouch · Peanut-Butter Treats",
+      "lines": [
+        {
+          "text": "A neat kraft pouch tucked beside the P.S. 69Q stoop planter: crunchy homemade peanut-butter biscuits shaped like tiny bones.",
+          "when": {
+            "keepsake_pb_treats": false
+          }
+        },
+        {
+          "text": "Spencer instantly sits up straight with maximum tail wag! (Optional keepsake logged — no score.)",
+          "when": {
+            "keepsake_pb_treats": false
+          }
+        },
+        {
+          "text": "Empty planter corner. Spencer still checks it hopefully.",
+          "when": {
+            "keepsake_pb_treats": true
+          }
+        }
+      ],
+      "grants": {
+        "keepsake_pb_treats": true
+      }
+    },
+    "parva_stamp": {
+      "title": "Sidewalk Menu · Bakery Stamp Card",
+      "lines": [
+        {
+          "text": "Resting near the sidewalk menu outside Parva Cafe: a stamp card one ink mark shy of a free warm pandebono and cortado.",
+          "when": {
+            "keepsake_stamp_card": false
+          }
+        },
+        {
+          "text": "Smells faintly of cinnamon, toasted cheese bread, and good mornings. (Optional keepsake logged — no score.)",
+          "when": {
+            "keepsake_stamp_card": false
+          }
+        },
+        {
+          "text": "Today's chalkboard reads: warm pandebono fresh out of the oven.",
+          "when": {
+            "keepsake_stamp_card": true
+          }
+        }
+      ],
+      "grants": {
+        "keepsake_stamp_card": true
+      }
+    },
+    "notice": {
+      "title": "Final notice",
+      "lines": [
+        {
+          "text": "A yellow flyer: lost parrot, speaks three languages, all of them rude. A pale sheet is taped over the bird."
+        },
+        {
+          "text": "FINAL NOTICE. The corner time reads 7:14. It does not say who carried it."
+        }
+      ],
+      "grants": {
+        "saw_notice": true
+      }
+    },
+    "chalk": {
+      "title": "Damp chalk",
+      "lines": [
+        {
+          "text": "Spencer stops and paws a damp hand-truck line. He does not bark."
+        },
+        {
+          "text": "It suggests a delivery route. A trip under thirty-one minutes would only show that someone could. Nobody timed it. The courier is still unnamed."
+        }
+      ],
+      "grants": {
+        "saw_chalk": true
+      }
+    },
+    "sheet": {
+      "title": "Posted sign-in",
+      "lines": [
+        {
+          "text": "A clipboard anyone can read. The organizer's line is signed at 7:45. Same role as the notice. A signature is not a verdict."
+        },
+        {
+          "text": "You already wrote that the 7:45 signature rules the notice out.",
+          "when": {
+            "theory": "premature_alibi"
+          }
+        },
+        {
+          "text": "The notebook now says both events could fit.",
+          "when": {
+            "theory": "revised_uncertain"
+          }
+        }
+      ],
+      "grants": {
+        "saw_sheet": true
+      },
+      "choices": [
+        {
+          "label": "Write the early theory: the 7:45 signature rules out the 7:14 notice.",
+          "when": {
+            "theory": "open"
+          },
+          "set": {
+            "theory": "premature_alibi"
+          }
+        },
+        {
+          "label": "Leave the question open.",
+          "when": {
+            "theory": "open"
+          },
+          "set": {}
+        }
+      ]
+    },
+    "marisol": {
+      "title": "Doña Marisol",
+      "lines": [
+        {
+          "text": "Doña Marisol keeps one hand on a closed book. The ledger is not for the clinic, the block, or you. Asking again will not open it.",
+          "when": {
+            "witness_outcome": "unset"
+          }
+        },
+        {
+          "text": "On her own, not because you pushed, she adds one thing: the vestibule buzzer was already dead that morning. No name. No apartment. Nothing from the page.",
+          "when": {
+            "witness_outcome": "unset"
+          }
+        },
+        {
+          "text": "She nods, book still shut. Public facts are enough. She is glad you left the book alone.",
+          "when": {
+            "witness_outcome": "refusal_respected"
+          }
+        },
+        {
+          "text": "You have the buzzer, and only that. The book stays in the drawer. She will not add a name.",
+          "when": {
+            "witness_outcome": "volunteered_buzzer"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "label": "Respect that. I'll finish with public clues only.",
+          "when": {
+            "witness_outcome": "unset"
+          },
+          "set": {
+            "witness_outcome": "refusal_respected",
+            "case_complete": true
+          }
+        },
+        {
+          "label": "Note only the buzzer detail she offered.",
+          "when": {
+            "witness_outcome": "unset"
+          },
+          "set": {
+            "witness_outcome": "volunteered_buzzer",
+            "case_complete": true
+          }
+        }
+      ]
+    },
+    "receipt": {
+      "title": "Soaked slip",
+      "lines": [
+        {
+          "text": "A water-stained slip on the pavement. A time was crossed out and written again. The second time is not the first. No name survived the water.",
+          "when": {
+            "receipt_reading": "unseen"
+          }
+        },
+        {
+          "text": "You questioned the changed time. It is still not an answer.",
+          "when": {
+            "receipt_reading": "questioned"
+          }
+        },
+        {
+          "text": "You left the changed time unresolved.",
+          "when": {
+            "receipt_reading": "left_unresolved"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "label": "Question the changed time.",
+          "when": {
+            "receipt_reading": "unseen"
+          },
+          "set": {
+            "receipt_reading": "questioned"
+          }
+        },
+        {
+          "label": "Leave it unresolved.",
+          "when": {
+            "receipt_reading": "unseen"
+          },
+          "set": {
+            "receipt_reading": "left_unresolved"
+          }
+        }
+      ]
+    },
+    "delivery_map": {
+      "title": "Neighbors' map",
+      "lines": [
+        {
+          "text": "Neighbors taped a delivery map beside the lamp. They drew it from the public chalk and the 7:14 notice. No private book was opened. The route is still only a possibility."
+        },
+        {
+          "text": "Doña Marisol is sweeping. She lifts the broom when she sees you, the same as any morning."
+        }
+      ],
+      "grants": {
+        "ending_seen": true
+      }
+    },
+    "buzzer_log": {
+      "title": "Shared buzzer log",
+      "lines": [
+        {
+          "text": "A shared repair log hangs by the market door. Vestibule buzzer dead before the rush. Request filed. No apartment numbers."
+        },
+        {
+          "text": "Doña Marisol set a paper cup of coffee on the crate. The ledger never left the drawer. The morning is ordinary, which is the point."
+        }
+      ],
+      "grants": {
+        "ending_seen": true
+      }
+    }
+  },
+  "notebookSections": [
+    {
+      "title": "Chapter 1 · The Misdirected Notice",
+      "field": "ch1_complete",
+      "lines": {
+        "false": "In progress along 37th Ave (P.S. 69Q, 78-02 Post Office & Parva Cafe).",
+        "true": "Complete. Andrea linked the 78-02 ANNEX stamp to the 7:14 Express phantom courier."
+      }
+    },
+    {
+      "title": "Ch. 1 · 78-02 Annex Bundle",
+      "field": "c1_mailbox",
+      "lines": {
+        "false": "Check the blue USPS mailbox outside 78-02 Post Office.",
+        "true": "Tenant notices stamped \"78-02 ANNEX\" found jammed inside the blue mailbox."
+      }
+    },
+    {
+      "title": "Ch. 1 · 1940 Postmark & Mural",
+      "field": "c1_clerk",
+      "lines": {
+        "false": "Enter 78-02 Lobby and ask the Postal Clerk.",
+        "true": "Postal Clerk says the 78-02 ANNEX stamp has not been used since the 1940 mural went up."
+      }
+    },
+    {
+      "title": "Ch. 1 · Yellow Route Sheet",
+      "field": "c1_folder",
+      "lines": {
+        "false": "Cross 78th St west to P.S. 69Q for the yellow folder.",
+        "true": "Crumpled 37th Ave delivery list smelling of roasted coffee and warm pandebono."
+      }
+    },
+    {
+      "title": "Ch. 1 · Phantom Courier Lead",
+      "field": "c1_parva",
+      "lines": {
+        "false": "Enter Parva Cafe east on 79th St and speak with Andrea.",
+        "true": "Andrea linked the stamp to a courier stepping off the 7:14 Express at 74th St–Broadway."
+      }
+    },
+    {
+      "title": "1940 WPA Mural Note (optional)",
+      "field": "c1_mural",
+      "lines": {
+        "false": "Inside 78-02 Lobby, inspect the framed 1940 mural above the brass P.O. boxes.",
+        "true": "Noted: sunrise over garden apartments and the elevated 7 Train steel viaduct."
+      }
+    },
+    {
+      "title": "Theory",
+      "field": "theory",
+      "lines": {
+        "open": "The question is open. A 7:45 signature does not settle a 7:14 notice.",
+        "premature_alibi": "The 7:45 signature rules out the 7:14 notice.",
+        "revised_uncertain": "Both events could fit. The courier is still unidentified."
+      }
+    },
+    {
+      "title": "Soaked slip",
+      "field": "receipt_reading",
+      "lines": {
+        "unseen": "The soaked slip has not been read.",
+        "questioned": "The soaked slip's time was rewritten. Still a question. No penalty.",
+        "left_unresolved": "The soaked slip stays unresolved. No penalty."
+      }
+    },
+    {
+      "title": "Witness",
+      "field": "witness_outcome",
+      "lines": {
+        "unset": "Doña Marisol has not been asked to open anything.",
+        "refusal_respected": "She kept the ledger shut. The public route is complete. Nothing was taken from her book.",
+        "volunteered_buzzer": "She offered one fact on her own: the vestibule buzzer was already dead. No name. No apartment. The book stayed shut."
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "revise",
+      "label": "Revise the theory",
+      "when": {
+        "theory": "premature_alibi",
+        "saw_chalk": true,
+        "saw_notice": true,
+        "saw_sheet": true
+      },
+      "set": {
+        "theory": "revised_uncertain"
+      }
+    },
+    {
+      "id": "morning",
+      "label": "Come back in the morning",
+      "when": {
+        "case_complete": true,
+        "day": 1
+      },
+      "set": {
+        "day": 2
+      },
+      "move": {
+        "zone": "street",
+        "x": 192,
+        "y": 150,
+        "facing": "n"
+      }
+    }
+  ],
+  "objectives": [
+    {
+      "when": {
+        "ch1_complete": false,
+        "c1_mailbox": false,
+        "zone": "corridor"
+      },
+      "text": "Inspect the blue USPS mailbox outside 78-02."
+    },
+    {
+      "when": {
+        "ch1_complete": false,
+        "c1_mailbox": true,
+        "c1_clerk": false,
+        "zone": "corridor"
+      },
+      "text": "Enter 78-02 Lobby and ask the Postal Clerk."
+    },
+    {
+      "when": {
+        "ch1_complete": false,
+        "c1_mailbox": true,
+        "c1_clerk": false,
+        "zone": "post_office_lobby"
+      },
+      "text": "Ask the Postal Clerk behind the brass counter."
+    },
+    {
+      "when": {
+        "ch1_complete": false,
+        "c1_clerk": true,
+        "c1_folder": false,
+        "zone": "post_office_lobby"
+      },
+      "text": "Exit to 37th Ave and check west by P.S. 69Q."
+    },
+    {
+      "when": {
+        "ch1_complete": false,
+        "c1_clerk": true,
+        "c1_folder": false,
+        "zone": "corridor"
+      },
+      "text": "Walk west to P.S. 69Q for the yellow folder."
+    },
+    {
+      "when": {
+        "ch1_complete": false,
+        "c1_folder": true,
+        "c1_parva": false,
+        "zone": "corridor"
+      },
+      "text": "Enter Parva Cafe east on 79th St & talk to Andrea."
+    },
+    {
+      "when": {
+        "ch1_complete": false,
+        "c1_folder": true,
+        "c1_parva": false,
+        "zone": "parva_cafe"
+      },
+      "text": "Bring the route sheet to Andrea at the east table."
+    },
+    {
+      "when": {
+        "ch1_complete": true,
+        "zone": "corridor"
+      },
+      "text": "Ch. 1 complete! Free roam 37th Ave or head west to 7-Train Corner."
+    },
+    {
+      "when": {
+        "ch1_complete": true,
+        "zone": "post_office_lobby"
+      },
+      "text": "Ch. 1 complete! Step south to return to 37th Ave."
+    },
+    {
+      "when": {
+        "ch1_complete": true,
+        "zone": "parva_cafe"
+      },
+      "text": "Ch. 1 complete! Step south to return to 37th Ave."
+    },
+    {
+      "when": {
+        "day": 2,
+        "witness_outcome": "refusal_respected"
+      },
+      "text": "Morning. A neighbors' delivery map is posted outside."
+    },
+    {
+      "when": {
+        "day": 2,
+        "witness_outcome": "volunteered_buzzer"
+      },
+      "text": "Morning. A shared buzzer log is posted outside."
+    },
+    {
+      "when": {
+        "case_complete": true,
+        "day": 1
+      },
+      "text": "That's enough for tonight. The notebook can bring you back in the morning."
+    },
+    {
+      "when": {
+        "theory": "premature_alibi",
+        "saw_chalk": true,
+        "saw_notice": true,
+        "saw_sheet": true,
+        "witness_outcome": "unset"
+      },
+      "text": "Revise the notebook. Both times can fit."
+    },
+    {
+      "when": {
+        "theory": "premature_alibi",
+        "saw_chalk": false
+      },
+      "text": "Spencer keeps stopping at the damp chalk."
+    },
+    {
+      "when": {
+        "saw_sheet": false,
+        "saw_notice": true
+      },
+      "text": "Inside, the sign-in sheet is posted for anyone."
+    },
+    {
+      "when": {
+        "saw_notice": false
+      },
+      "text": "Read the notice on the parrot flyer."
+    },
+    {
+      "when": {
+        "witness_outcome": "unset"
+      },
+      "text": "Doña Marisol decides what she shares."
+    },
+    {
+      "when": {},
+      "text": "The corner keeps its own hours."
+    }
+  ]
+}
+</script>
+<script>
+(() => {
+  const CONTENT = JSON.parse(document.getElementById("v3-content").textContent);
+  const W = CONTENT.world.w;
+  const H = CONTENT.world.h;
+  const R = CONTENT.playerRadius;
+  const MOVE = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"]);
+  const FACE = { n: { x: 0, y: -1 }, s: { x: 0, y: 1 }, w: { x: -1, y: 0 }, e: { x: 1, y: 0 } };
+  const canvas = document.getElementById("view");
+  const ctx = canvas.getContext("2d");
+  const state = {};
+  const spencer = { x: 210, y: 172, pause: 0, idle: false, sniff: false, holdId: null };
+  let held = new Set();
+  let runToggle = false;
+  let soundOn = false;
+  let audioCtx = null;
+  let master = null;
+  let trainGain = null;
+  let dryGain = null;
+  let musicOsc = null;
+  let musicGain = null;
+  let simTime = 0;
+  let exitLock = 0;
+  let insideExit = false;
+  let inputIdle = 0;
+  let walkCycle = 0;
+  let lastSpeed = 0;
+  let maxSpencerStep = 0;
+  let uiMode = null;
+  let talkId = null;
+  let bootError = "";
+  let lastClack = -10;
+  let lastThump = -10;
+  let thumpI = 0;
+  let lastNote = -10;
+  let noteI = 0;
+  let movedSinceSave = false;
+  const STEP = 1 / 60;
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function whenOk(when) {
+    if (!when) return true;
+    for (const k of Object.keys(when)) if (state[k] !== when[k]) return false;
+    return true;
+  }
+  function defaults() {
+    for (const [k, spec] of Object.entries(CONTENT.save.fields)) state[k] = spec.default;
+  }
+  function blockedAt(roomId, x, y) {
+    if (x < R || y < R || x > W - R || y > H - R) return true;
+    const blocks = CONTENT.rooms[roomId].blocks;
+    for (let i = 0; i < blocks.length; i++) {
+      const o = blocks[i];
+      if (x > o.x - R && x < o.x + o.w + R && y > o.y - R && y < o.y + o.h + R) return true;
+    }
+    return false;
+  }
+  function overlapExit() {
+    const exits = CONTENT.exits;
+    for (let i = 0; i < exits.length; i++) {
+      const ex = exits[i];
+      if (ex.room !== state.zone) continue;
+      if (state.x >= ex.x && state.x <= ex.x + ex.w && state.y >= ex.y && state.y <= ex.y + ex.h) return ex;
+    }
+    return null;
+  }
+  function placeSpencerBeside() {
+    spencer.x = clamp(state.x + 18, 16, W - 16);
+    spencer.y = clamp(state.y + 2, 16, H - 16);
+    spencer.pause = 0;
+    spencer.sniff = false;
+    maxSpencerStep = 0;
+  }
+  function canonical() {
+    const o = { version: CONTENT.save.version };
+    for (const k of Object.keys(CONTENT.save.fields)) o[k] = state[k];
+    return JSON.stringify(o);
+  }
+  function persist() {
+    try { localStorage.setItem(CONTENT.save.key, canonical()); } catch (e) { bootError = "Could not keep the practice note."; }
+  }
+  const V2_REQUIRED_KEYS = ["version", "savedAt", "zone", "mode", "x", "y", "dir", "speed2x", "storyFlags", "timePhase", "audioMuted", "collectibles"];
+  const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+  function isPlainObject(v) {
+    return !!v && typeof v === "object" && !Array.isArray(v);
+  }
+  function isNonEmptyString(v) {
+    return typeof v === "string" && v.trim().length > 0;
+  }
+  function sanitizeFlags(obj) {
+    if (!isPlainObject(obj)) return null;
+    const clean = {};
+    const keys = Object.keys(obj);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (UNSAFE_KEYS.has(k)) continue;
+      const v = obj[k];
+      if (typeof v !== "boolean" && typeof v !== "string" && !(typeof v === "number" && Number.isFinite(v)) && v !== null) {
+        return null;
+      }
+      clean[k] = v;
+    }
+    return clean;
+  }
+  function sanitizeCollectibles(val) {
+    if (Array.isArray(val)) {
+      const out = [];
+      for (let i = 0; i < val.length; i++) {
+        const item = val[i];
+        if (typeof item !== "string" && !(typeof item === "number" && Number.isFinite(item))) return null;
+        out.push(item);
+      }
+      return { value: out, count: out.length };
+    }
+    if (isPlainObject(val)) {
+      const out = {};
+      const keys = Object.keys(val);
+      let count = 0;
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        if (UNSAFE_KEYS.has(k)) continue;
+        const v = val[k];
+        if (typeof v !== "boolean" && typeof v !== "string" && !(typeof v === "number" && Number.isFinite(v))) return null;
+        out[k] = v;
+        if (v !== false && v !== 0 && v !== "") count++;
+      }
+      return { value: out, count };
+    }
+    return null;
+  }
+  function validateV2Snapshot(raw) {
+    const reject = (msg) => ({ ok: false, reason: "Rejected: " + msg + " Previous good save kept untouched." });
+    let data;
+    try { data = JSON.parse(raw); }
+    catch (e) { return reject("malformed v2 JSON."); }
+    if (!isPlainObject(data)) return reject("v2 backup must be a JSON object.");
+    if (data.version !== 2) {
+      return reject("Unsupported v2 save version: " + String(data.version) + " (expected 2).");
+    }
+    for (let i = 0; i < V2_REQUIRED_KEYS.length; i++) {
+      const k = V2_REQUIRED_KEYS[i];
+      if (!Object.prototype.hasOwnProperty.call(data, k)) {
+        return reject("missing required v2 field (" + k + ").");
+      }
+    }
+    const savedAtOk = isNonEmptyString(data.savedAt) || (typeof data.savedAt === "number" && Number.isFinite(data.savedAt) && data.savedAt >= 0);
+    if (!savedAtOk) return reject("invalid savedAt field.");
+    if (!isNonEmptyString(data.zone)) return reject("invalid zone field.");
+    if (!isNonEmptyString(data.mode)) return reject("invalid mode field.");
+    if (typeof data.x !== "number" || !Number.isFinite(data.x)) return reject("invalid x coordinate.");
+    if (typeof data.y !== "number" || !Number.isFinite(data.y)) return reject("invalid y coordinate.");
+    if (!isNonEmptyString(data.dir)) return reject("invalid dir field.");
+    if (typeof data.speed2x !== "boolean") return reject("invalid speed2x field.");
+    const cleanFlags = sanitizeFlags(data.storyFlags);
+    if (!cleanFlags) return reject("invalid storyFlags field (expected plain object of primitive values).");
+    const timePhaseOk = isNonEmptyString(data.timePhase) || (typeof data.timePhase === "number" && Number.isFinite(data.timePhase));
+    if (!timePhaseOk) return reject("invalid timePhase field.");
+    if (typeof data.audioMuted !== "boolean") return reject("invalid audioMuted field.");
+    const col = sanitizeCollectibles(data.collectibles);
+    if (!col) return reject("invalid collectibles field (expected array or plain object).");
+    const summary = {
+      sourceVersion: 2,
+      readOnly: true,
+      savedAt: data.savedAt,
+      zone: data.zone,
+      mode: data.mode,
+      x: data.x,
+      y: data.y,
+      dir: data.dir,
+      speed2x: data.speed2x,
+      timePhase: data.timePhase,
+      audioMuted: data.audioMuted,
+      storyFlags: cleanFlags,
+      flagCount: Object.keys(cleanFlags).length,
+      collectibles: col.value,
+      collectibleCount: col.count,
+      importedAt: new Date().toISOString()
+    };
+    return { ok: true, summary, reason: "Imported read-only v2 snapshot — original v2 save untouched." };
+  }
+  function isValidV2SummaryObject(v) {
+    if (v === null) return true;
+    if (!isPlainObject(v)) return false;
+    if (v.sourceVersion !== 2 || v.readOnly !== true) return false;
+    if (!isNonEmptyString(v.zone) || !isNonEmptyString(v.mode) || !isNonEmptyString(v.dir)) return false;
+    if (!(isNonEmptyString(v.savedAt) || (typeof v.savedAt === "number" && Number.isFinite(v.savedAt) && v.savedAt >= 0))) return false;
+    if (!(isNonEmptyString(v.timePhase) || (typeof v.timePhase === "number" && Number.isFinite(v.timePhase)))) return false;
+    if (typeof v.x !== "number" || !Number.isFinite(v.x)) return false;
+    if (typeof v.y !== "number" || !Number.isFinite(v.y)) return false;
+    if (typeof v.speed2x !== "boolean" || typeof v.audioMuted !== "boolean") return false;
+    if (!sanitizeFlags(v.storyFlags)) return false;
+    if (!sanitizeCollectibles(v.collectibles)) return false;
+    if (typeof v.flagCount !== "number" || !Number.isFinite(v.flagCount) || v.flagCount < 0) return false;
+    if (typeof v.collectibleCount !== "number" || !Number.isFinite(v.collectibleCount) || v.collectibleCount < 0) return false;
+    if (!isNonEmptyString(v.importedAt)) return false;
+    return true;
+  }
+  function importV2Snapshot(raw) {
+    const key = CONTENT.save.key;
+    let before = null;
+    try { before = localStorage.getItem(key); } catch (e) { /* ignore */ }
+    const result = validateV2Snapshot(raw);
+    try {
+      if (before !== null && localStorage.getItem(key) !== before) localStorage.setItem(key, before);
+    } catch (e) { /* ignore */ }
+    if (!result.ok) return result;
+    state.importedV2Summary = result.summary;
+    persist();
+    renderHud();
+    if (uiMode === "book") renderBook();
+    return result;
+  }
+  function validateSave(raw) {
+    let data;
+    try { data = JSON.parse(raw); }
+    catch (e) { return { ok: false, reason: "Rejected: damaged note. Previous good save kept untouched." }; }
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      return { ok: false, reason: "Rejected: damaged note. Previous good save kept untouched." };
+    }
+    if (data.version !== CONTENT.save.version) {
+      return { ok: false, reason: "Rejected: Unsupported save version: " + String(data.version) + " (expected " + CONTENT.save.version + "). Previous good save kept untouched." };
+    }
+    const fields = CONTENT.save.fields;
+    const allowed = new Set(["version"].concat(Object.keys(fields)));
+    const keys = Object.keys(data);
+    for (let i = 0; i < keys.length; i++) {
+      if (!allowed.has(keys[i])) {
+        return { ok: false, reason: "Rejected: that note doesn't match this practice file. Previous good save kept untouched." };
+      }
+    }
+    const next = {};
+    const names = Object.keys(fields);
+    for (let i = 0; i < names.length; i++) {
+      const k = names[i];
+      const spec = fields[k];
+      if (!Object.prototype.hasOwnProperty.call(data, k)) {
+        if (spec.optional) {
+          next[k] = spec.default;
+          continue;
+        }
+        return { ok: false, reason: "Rejected: that note doesn't match this practice file. Previous good save kept untouched." };
+      }
+      const v = data[k];
+      if (spec.type === "bool" && typeof v !== "boolean") {
+        return { ok: false, reason: "Rejected: that note doesn't match this practice file. Previous good save kept untouched." };
+      }
+      if (spec.type === "number" && (typeof v !== "number" || !Number.isFinite(v) || v < spec.min || v > spec.max)) {
+        return { ok: false, reason: "Rejected: that note doesn't match this practice file. Previous good save kept untouched." };
+      }
+      if (spec.type === "enum" && spec.values.indexOf(v) === -1) {
+        return { ok: false, reason: "Rejected: that note doesn't match this practice file. Previous good save kept untouched." };
+      }
+      if (spec.type === "v2_summary_or_null" && !isValidV2SummaryObject(v)) {
+        return { ok: false, reason: "Rejected: invalid imported v2 summary. Previous good save kept untouched." };
+      }
+      next[k] = v;
+    }
+    return { ok: true, state: next, reason: "That note checks out." };
+  }
+  function applyLoaded(next) {
+    for (const k of Object.keys(CONTENT.save.fields)) state[k] = next[k];
+    placeSpencerBeside();
+    insideExit = !!overlapExit();
+    exitLock = 0.4;
+  }
+  function tryBackup(raw) {
+    const key = CONTENT.save.key;
+    const before = localStorage.getItem(key);
+    const result = validateSave(raw);
+    if (localStorage.getItem(key) !== before) localStorage.setItem(key, before);
+    if (!result.ok) return result;
+    applyLoaded(result.state);
+    persist();
+    renderHud();
+    if (uiMode === "book") renderBook();
+    return result;
+  }
+  function applySet(set) {
+    if (!set) return;
+    const fields = CONTENT.save.fields;
+    for (const k of Object.keys(set)) if (fields[k]) state[k] = set[k];
+  }
+  function applyMove(m) {
+    if (!m) return;
+    if (m.zone) state.zone = m.zone;
+    if (typeof m.x === "number") state.x = m.x;
+    if (typeof m.y === "number") state.y = m.y;
+    if (m.facing) state.facing = m.facing;
+    placeSpencerBeside();
+    insideExit = !!overlapExit();
+  }
+  function clearMove() {
+    Array.from(held).forEach((code) => { if (MOVE.has(code)) held.delete(code); });
+    const pads = document.querySelectorAll("#dpad button");
+    for (let i = 0; i < pads.length; i++) pads[i].classList.remove("on");
+  }
+  function transfer(ex) {
+    state.zone = ex.to;
+    state.x = ex.spawn.x;
+    state.y = ex.spawn.y;
+    state.facing = ex.spawn.facing || state.facing;
+    placeSpencerBeside();
+    insideExit = !!overlapExit();
+    exitLock = 0.35;
+    clearMove();
+    persist();
+  }
+  function checkExit() {
+    if (exitLock > 0) {
+      insideExit = !!overlapExit();
+      return;
+    }
+    const ex = overlapExit();
+    if (ex && !insideExit) transfer(ex);
+    else insideExit = !!ex;
+  }
+  function nearby() {
+    let best = null;
+    let bestD = 1e9;
+    const list = CONTENT.hotspots;
+    for (let i = 0; i < list.length; i++) {
+      const h = list[i];
+      if (h.room !== state.zone || !whenOk(h.when)) continue;
+      const d = Math.hypot(state.x - h.x, state.y - h.y);
+      if (d <= h.r && d < bestD) { best = h; bestD = d; }
+    }
+    return best;
+  }
+  function updateSpencer(dt) {
+    let hot = null;
+    for (let i = 0; i < CONTENT.hotspots.length; i++) {
+      const h = CONTENT.hotspots[i];
+      if (h.spencerPause && h.room === state.zone && whenOk(h.when)) hot = h;
+    }
+    if (hot) {
+      const dPlayer = Math.hypot(state.x - hot.x, state.y - hot.y);
+      if (dPlayer < hot.r + 22 && spencer.holdId !== hot.id && spencer.pause <= 0) {
+        spencer.pause = 2.3;
+        spencer.holdId = hot.id;
+      }
+      if (dPlayer > 78) spencer.holdId = null;
+    }
+    let tx;
+    let ty;
+    if (spencer.pause > 0 && hot) {
+      spencer.pause -= dt;
+      spencer.sniff = true;
+      tx = hot.x + 12;
+      ty = hot.y + 8;
+    } else {
+      spencer.sniff = false;
+      const back = FACE[state.facing] || FACE.s;
+      tx = state.x - back.x * 22;
+      ty = state.y - back.y * 16;
+      if (blockedAt(state.zone, tx, ty)) { tx = state.x + 18; ty = state.y + 6; }
+    }
+    tx = clamp(tx, 16, W - 16);
+    ty = clamp(ty, 16, H - 16);
+    const dx = tx - spencer.x;
+    const dy = ty - spencer.y;
+    const dist = Math.hypot(dx, dy);
+    const step = Math.min(dist, 76 * dt);
+    if (step > maxSpencerStep) maxSpencerStep = step;
+    if (dist > 0.01) {
+      spencer.x += (dx / dist) * step;
+      spencer.y += (dy / dist) * step;
+    }
+    spencer.idle = inputIdle > 1.7 && dist < 2.5 && spencer.pause <= 0;
+  }
+  function neighborX() {
+    const n = CONTENT.neighbor;
+    const oneWay = (n.x1 - n.x0) / n.speed;
+    const cycle = oneWay * 2 + n.wait * 2;
+    let t = simTime % cycle;
+    if (t < oneWay) return n.x0 + (t / oneWay) * (n.x1 - n.x0);
+    t -= oneWay;
+    if (t < n.wait) return n.x1;
+    t -= n.wait;
+    if (t < oneWay) return n.x1 - (t / oneWay) * (n.x1 - n.x0);
+    return n.x0;
+  }
+  function phaseIndex() {
+    const list = CONTENT.ambient;
+    let total = 0;
+    for (let i = 0; i < list.length; i++) total += list[i].seconds;
+    let t = simTime % total;
+    for (let i = 0; i < list.length; i++) {
+      if (t < list[i].seconds) return i;
+      t -= list[i].seconds;
+    }
+    return 0;
+  }
+  function setupAudio() {
+    const ctxA = audioCtx;
+    master = ctxA.createGain();
+    master.gain.value = 0;
+    master.connect(ctxA.destination);
+    const len = ctxA.sampleRate * 2;
+    const buf = ctxA.createBuffer(1, len, ctxA.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctxA.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const filter = ctxA.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 260;
+    trainGain = ctxA.createGain();
+    trainGain.gain.value = 0;
+    src.connect(filter);
+    filter.connect(trainGain);
+    trainGain.connect(master);
+    src.start();
+    const dryOsc = ctxA.createOscillator();
+    dryOsc.type = "sine";
+    dryOsc.frequency.value = 62;
+    dryGain = ctxA.createGain();
+    dryGain.gain.value = 0;
+    dryOsc.connect(dryGain);
+    dryGain.connect(master);
+    dryOsc.start();
+    musicOsc = ctxA.createOscillator();
+    musicOsc.type = "triangle";
+    musicOsc.frequency.value = 220;
+    musicGain = ctxA.createGain();
+    musicGain.gain.value = 0.0001;
+    musicOsc.connect(musicGain);
+    musicGain.connect(master);
+    musicOsc.start();
+  }
+  function blip(freq, dur, vol) {
+    if (!audioCtx || !master) return;
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = "sine";
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g);
+    g.connect(master);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+  function updateAudio() {
+    if (!soundOn || !audioCtx || !master) return;
+    try {
+      const p = phaseIndex();
+      const t = audioCtx.currentTime;
+      trainGain.gain.setTargetAtTime(p === 0 ? 0.22 : 0.015, t, 0.25);
+      if (p === 0 && simTime - lastClack > 0.5) {
+        lastClack = simTime;
+        blip(128, 0.07, 0.18);
+      }
+      if (p === 1 && simTime - lastThump > [0.58, 0.31, 0.74][thumpI % 3]) {
+        lastThump = simTime;
+        thumpI++;
+        dryGain.gain.setValueAtTime(0.0001, t);
+        dryGain.gain.exponentialRampToValueAtTime(0.45, t + 0.02);
+        dryGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      }
+      if (p !== 1) dryGain.gain.setTargetAtTime(0.0001, t, 0.08);
+      if (p === 2 && simTime - lastNote > 0.64) {
+        lastNote = simTime;
+        noteI++;
+        const notes = [196, 220, 247, 262, 294, 247, 220];
+        musicOsc.frequency.setValueAtTime(notes[noteI % notes.length], t);
+        musicGain.gain.setValueAtTime(0.0001, t);
+        musicGain.gain.exponentialRampToValueAtTime(0.07, t + 0.03);
+        musicGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      }
+      if (p !== 2) musicGain.gain.setTargetAtTime(0.0001, t, 0.1);
+    } catch (e) { soundOn = false; }
+  }
+  function sim(dt) {
+    if (document.hidden || document.visibilityState === "hidden") clearMove();
+    simTime += dt;
+    if (exitLock > 0) exitLock -= dt;
+    const typing = document.activeElement && (document.activeElement.tagName === "TEXTAREA" || document.activeElement.tagName === "INPUT");
+    let mx = 0;
+    let my = 0;
+    if (!uiMode && !typing) {
+      if (held.has("KeyA") || held.has("ArrowLeft")) mx -= 1;
+      if (held.has("KeyD") || held.has("ArrowRight")) mx += 1;
+      if (held.has("KeyW") || held.has("ArrowUp")) my -= 1;
+      if (held.has("KeyS") || held.has("ArrowDown")) my += 1;
+    }
+    if (mx || my) {
+      inputIdle = 0;
+      if (mx && my) { mx *= Math.SQRT1_2; my *= Math.SQRT1_2; }
+      if (Math.abs(mx) >= Math.abs(my)) state.facing = mx < 0 ? "w" : "e";
+      else state.facing = my < 0 ? "n" : "s";
+      const sp = (runToggle || held.has("ShiftLeft") || held.has("ShiftRight")) ? CONTENT.walkRun.run : CONTENT.walkRun.walk;
+      lastSpeed = sp;
+      const nx = state.x + mx * sp * dt;
+      const ny = state.y + my * sp * dt;
+      if (!blockedAt(state.zone, nx, state.y)) state.x = nx;
+      if (!blockedAt(state.zone, state.x, ny)) state.y = ny;
+      walkCycle += dt * 8;
+      movedSinceSave = true;
+    } else {
+      inputIdle += dt;
+      lastSpeed = 0;
+      if (movedSinceSave) {
+        movedSinceSave = false;
+        persist();
+      }
+    }
+    if (!uiMode) checkExit();
+    updateSpencer(dt);
+    updateAudio();
+  }
+  function px(x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), w, h);
+  }
+  function drawJusselia() {
+    const bob = Math.floor(walkCycle) % 2 === 0 ? 0 : 1;
+    const x = Math.round(state.x);
+    const y = Math.round(state.y);
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath();
+    ctx.ellipse(x, y, 9, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    px(x - 7, y - 6, 6, 4, "#111111");
+    px(x + 1, y - 6, 6, 4, "#111111");
+    px(x - 7, y - 3, 3, 2, "#f4f4f4");
+    px(x + 4, y - 3, 3, 2, "#f4f4f4");
+    px(x - 6, y - 16, 5, 10, "#1c2430");
+    px(x + 1, y - 16, 5, 10, "#1c2430");
+    px(x - 9, y - 30 + bob, 18, 15, "#2a2e33");
+    px(x - 1, y - 28 + bob, 2, 11, "#d5d8dc");
+    px(x - 12, y - 27 + bob, 4, 9, "#5c6a32");
+    px(x + 8, y - 27 + bob, 4, 9, "#5c6a32");
+    px(x - 6, y - 43 + bob, 12, 12, "#c68642");
+    px(x - 8, y - 47 + bob, 16, 6, "#5a3828");
+    px(x - 9, y - 43 + bob, 3, 9, "#5a3828");
+    px(x + 6, y - 43 + bob, 3, 8, "#5a3828");
+    px(x - 4, y - 44 + bob, 3, 2, "#6b4430");
+    px(x + 1, y - 45 + bob, 3, 2, "#6b4430");
+    px(x - 5, y - 38 + bob, 4, 3, "#141414");
+    px(x + 1, y - 38 + bob, 4, 3, "#141414");
+    px(x - 1, y - 37 + bob, 2, 1, "#141414");
+    px(x - 4, y - 37 + bob, 1, 1, "#c5d4e0");
+    px(x + 2, y - 37 + bob, 1, 1, "#c5d4e0");
+  }
+  function drawSpencer() {
+    const x = Math.round(spencer.x);
+    const y = Math.round(spencer.y) + (spencer.sniff ? 2 : 0);
+    const wag = Math.round(Math.sin(simTime * (spencer.idle ? 9 : 4)) * 2);
+    ctx.fillStyle = "rgba(0,0,0,0.3)";
+    ctx.beginPath();
+    ctx.ellipse(x, Math.round(spencer.y), 10, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    px(x - 10, y - 14, 16, 9, "#d2a85a");
+    px(x - 8, y - 16, 5, 4, "#e4c27a");
+    px(x + 2, y - 16, 5, 4, "#c49240");
+    px(x + 5, y - 20, 10, 8, "#d2a85a");
+    px(x + 7, y - 24, 4, 6, "#c48a3a");
+    px(x + 13, y - 16, 3, 3, "#2a1c14");
+    px(x + 3, y - 13, 7, 3, "#8B52B8");
+    px(x + 6, y - 12, 2, 2, "#e4c56a");
+    px(x - 13, y - 15 + wag, 5, 2, "#d2a85a");
+    px(x - 6, y - 6, 3, 5, "#c49240");
+    px(x + 2, y - 6, 3, 5, "#c49240");
+  }
+  function drawNeighborAt(x, y, waiting) {
+    const X = Math.round(x);
+    const Y = Math.round(y);
+    px(X - 5, Y - 5, 5, 3, "#222");
+    px(X + 1, Y - 5, 5, 3, "#222");
+    px(X - 6, Y - 28, 12, 16, "#3e4c59");
+    px(X - 4, Y - 38, 8, 10, "#c68642");
+    px(X - 5, Y - 42, 10, 4, "#2a2420");
+    px(X + 6, Y - 24, 5, 7, "#c4a574");
+    if (waiting) px(X + 4, Y - 34, 4, 3, "#ddd2c0");
+  }
+  function drawMarisol() {
+    px(176, 58, 28, 22, "#d8d2c8");
+    px(184, 52, 12, 8, "#c8c2ba");
+    px(182, 66, 16, 10, "#a86b45");
+    px(180, 74, 20, 16, "#f0e2c4");
+    px(178, 78, 24, 18, "#7a2e2e");
+    px(186, 70, 2, 2, "#2a2118");
+    px(194, 70, 2, 2, "#2a2118");
+  }
+  function drawLeash() {
+    const back = FACE[state.facing] || FACE.s;
+    const ax = state.facing === "w" ? state.x - 8 : state.x + 7;
+    const ay = state.y - 24;
+    const bx = spencer.x + 6;
+    const by = spencer.y - 12;
+    const mx = (ax + bx) / 2;
+    const my = (ay + by) / 2 + 10 + Math.sin(simTime * 3) * 2;
+    ctx.strokeStyle = "#8B52B8";
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(Math.round(ax), Math.round(ay));
+    ctx.quadraticCurveTo(Math.round(mx), Math.round(my), Math.round(bx), Math.round(by));
+    ctx.stroke();
+    void back;
+  }
+  function drawPaper(d) {
+    const tone = d.tone || "plain";
+    const col = tone === "notice" ? "#f0d0c8" : tone === "stained" ? "#e6d7b4" : tone === "map" ? "#d7e6cc" : tone === "log" ? "#d5e0f0" : "#f3e6c8";
+    px(d.x, d.y, 30, 36, col);
+    px(d.x + 3, d.y + 6, 22, 2, "#5c4a3a");
+    px(d.x + 3, d.y + 12, 16, 2, "#5c4a3a");
+    ctx.fillStyle = "#3a2a22";
+    ctx.font = "bold 8px Courier New, monospace";
+    if (d.title) ctx.fillText(d.title, Math.round(d.x + 3), Math.round(d.y + 24));
+    if (tone === "notice") {
+      ctx.fillStyle = "#8c2f2f";
+      ctx.fillText("FINAL", Math.round(d.x + 3), Math.round(d.y + 33));
+    }
+    if (tone === "stained") {
+      ctx.fillStyle = "rgba(92,70,40,0.4)";
+      ctx.beginPath();
+      ctx.ellipse(d.x + 20, d.y + 26, 8, 5, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  function drawFlyer(d) {
+    px(d.x, d.y, 36, 40, "#f2d15a");
+    px(d.x + 8, d.y + 8, 12, 10, "#c23b3b");
+    px(d.x + 18, d.y + 10, 6, 4, "#e8c56a");
+    ctx.fillStyle = "#3a2a12";
+    ctx.font = "bold 7px Courier New, monospace";
+    ctx.fillText("LOST", Math.round(d.x + 4), Math.round(d.y + 28));
+    ctx.fillText("PARROT", Math.round(d.x + 2), Math.round(d.y + 36));
+  }
+  function drawChalk(d) {
+    ctx.strokeStyle = "rgba(214,232,214,0.9)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(d.x, d.y);
+    ctx.lineTo(d.x + 22, d.y + 6);
+    ctx.lineTo(d.x + 12, d.y + 22);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(190,210,200,0.45)";
+    ctx.fillRect(d.x + 8, d.y + 10, 10, 4);
+  }
+  function drawDecals(room) {
+    for (let i = 0; i < CONTENT.decals.length; i++) {
+      const d = CONTENT.decals[i];
+      if (d.room !== room || !whenOk(d.when)) continue;
+      if (d.kind === "paper") drawPaper(d);
+      else if (d.kind === "flyer") drawFlyer(d);
+      else if (d.kind === "chalk") drawChalk(d);
+      else if (d.kind === "tag") {
+        px(d.x, d.y, d.w, d.h, d.border || "#fffdf5");
+        px(d.x + 1, d.y + 1, d.w - 2, d.h - 2, d.bg || "#1d4d38");
+        ctx.fillStyle = d.textColor || "#ffe89c";
+        ctx.font = "bold " + (d.fontSize || 6) + "px Courier New, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(d.text || "", Math.round(d.x + d.w / 2), Math.round(d.y + d.h / 2 + 2));
+        ctx.textAlign = "left";
+      }
+    }
+  }
+  function drawStreet() {
+    px(0, 0, W, H, "#243140");
+    px(0, 0, W, 18, "#1a242e");
+    const trainX = ((simTime * 26) % (W + 90)) - 70;
+    px(trainX, 2, 64, 14, "#c4b08a");
+    px(trainX + 6, 5, 10, 8, "#8ec8d8");
+    px(trainX + 22, 5, 10, 8, "#8ec8d8");
+    ctx.fillStyle = "#1a2330";
+    ctx.font = "bold 8px Courier New, monospace";
+    ctx.fillText("7", Math.round(trainX + 48), 12);
+    for (let x = 0; x < W; x += 18) px(x, 18, 14, 3, "#4d5c66");
+    px(0, 22, W, 18, "#5c6b73");
+    for (let x = 8; x < W; x += 28) px(x, 24, 3, 14, "#2e3940");
+    px(0, 40, 150, 52, "#7a3e38");
+    px(230, 40, 154, 52, "#6e4638");
+    px(150, 40, 80, 28, "#4a342c");
+    px(162, 44, 22, 28, "#1b1816");
+    px(196, 44, 22, 28, "#241c18");
+    px(158, 36, 64, 8, "#9c2f2f");
+    px(166, 36, 8, 8, "#f0d7a4");
+    px(182, 36, 8, 8, "#f0d7a4");
+    px(198, 36, 8, 8, "#f0d7a4");
+    ctx.fillStyle = "#f3e6c8";
+    ctx.font = "bold 7px Courier New, monospace";
+    ctx.fillText("MARISOL", 156, 58);
+    ctx.fillText("MARKET", 160, 66);
+    px(248, 46, 28, 18, "#16343a");
+    ctx.save();
+    ctx.translate(262, 55);
+    ctx.rotate(Math.sin(simTime * 2.2) + Math.sin(simTime * 5.1) * 0.35);
+    ctx.strokeStyle = "#d8eef2";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(5, 2);
+    ctx.stroke();
+    ctx.restore();
+    px(0, 92, W, 98, "#6d675f");
+    px(0, 190, W, 50, "#2c3138");
+    for (let x = 16; x < W; x += 36) px(x, 204, 18, 4, "#c8c2b4");
+    const glow = ctx.createRadialGradient(120, 150, 4, 120, 150, 70);
+    glow.addColorStop(0, "rgba(228,160,74,0.28)");
+    glow.addColorStop(1, "rgba(228,160,74,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(40, 90, 180, 120);
+    px(30, 108, 8, 28, "#2a3036");
+    px(24, 100, 20, 6, "#3e4c55");
+    px(28, 116, 14, 12, "#b23a2f");
+    px(338, 150, 16, 12, "#8a6a3a");
+    if (state.day === 2) {
+      ctx.fillStyle = "rgba(240, 200, 140, 0.09)";
+      ctx.fillRect(0, 0, W, H);
+    }
+    drawDecals("street");
+    const nx = neighborX();
+    const waiting = Math.abs(nx - CONTENT.neighbor.x1) < 1 || Math.abs(nx - CONTENT.neighbor.x0) < 1;
+    const folks = [
+      { y: CONTENT.neighbor.y, fn: () => drawNeighborAt(nx, CONTENT.neighbor.y, waiting) },
+      { y: spencer.y, fn: drawSpencer },
+      { y: state.y, fn: drawJusselia }
+    ];
+    folks.sort((a, b) => a.y - b.y);
+    for (let i = 0; i < folks.length; i++) folks[i].fn();
+    drawLeash();
+  }
+  function drawMarket() {
+    px(0, 0, W, H, "#cbb892");
+    for (let y = 0; y < H; y += 16) {
+      for (let x = 0; x < W; x += 16) {
+        if (((x + y) / 16) % 2 === 0) px(x, y, 16, 16, "#d3c29f");
+      }
+    }
+    px(24, 110, 36, 70, "#6b4a32");
+    px(324, 110, 36, 70, "#6b4a32");
+    px(28, 118, 8, 8, "#c4543a");
+    px(38, 118, 8, 8, "#e0b33a");
+    px(28, 132, 8, 8, "#3a6b48");
+    px(328, 124, 8, 8, "#c4543a");
+    px(338, 140, 8, 8, "#d8d2c4");
+    drawMarisol();
+    px(36, 88, 312, 18, "#6a5344");
+    px(36, 84, 312, 6, "#8a7260");
+    px(150, 96, 22, 8, "#f7f1e4");
+    px(168, 208, 48, 28, "#3a2e28");
+    px(176, 214, 14, 20, "#1b1816");
+    px(196, 214, 14, 20, "#241c18");
+    ctx.fillStyle = "#f3e6c8";
+    ctx.font = "bold 8px Courier New, monospace";
+    ctx.fillText("MARKET", 168, 26);
+    if (state.day === 2) {
+      ctx.fillStyle = "rgba(255, 236, 200, 0.12)";
+      ctx.fillRect(0, 0, W, H);
+    }
+    drawDecals("market");
+    const folks = [
+      { y: spencer.y, fn: drawSpencer },
+      { y: state.y, fn: drawJusselia }
+    ];
+    folks.sort((a, b) => a.y - b.y);
+    for (let i = 0; i < folks.length; i++) folks[i].fn();
+    drawLeash();
+  }
+  function drawBrick(o) {
+    const bw = o.bw || 8, bh = o.bh || 4;
+    px(o.x, o.y, o.w, o.h, o.mortar || "#6b3126");
+    const tones = o.tones || ["#a84e3d", "#b55b48", "#994436"];
+    const rows = Math.ceil(o.h / bh), cols = Math.ceil(o.w / bw) + 1;
+    for (let r = 0; r < rows; r++) {
+      const by = o.y + r * bh;
+      const off = (r % 2) * (bw / 2);
+      for (let c = -1; c < cols; c++) {
+        const bx = o.x + c * bw + off;
+        const x0 = Math.max(o.x, bx + 1), x1 = Math.min(o.x + o.w, bx + bw);
+        const y0 = by + 1, y1 = Math.min(o.y + o.h, by + bh);
+        if (x1 > x0 && y1 > y0) px(x0, y0, x1 - x0, y1 - y0, tones[((r * 7 + c * 3) & 255) % tones.length]);
+      }
+    }
+  }
+  function drawArtPrimitive(o) {
+    if (!o || (o.hideWhen && whenOk(o.hideWhen)) || (o.when && !whenOk(o.when))) return;
+    if (o.kind === "rect") {
+      px(o.x, o.y, o.w, o.h, o.color);
+    } else if (o.kind === "gridFloor") {
+      const t = o.tile || 16;
+      for (let fy = o.y; fy < o.y + o.h; fy += t) {
+        for (let fx = o.x; fx < o.x + o.w; fx += t) {
+          const alt = ((Math.floor((fx - o.x) / t) + Math.floor((fy - o.y) / t)) % 2) === 0;
+          px(fx, fy, Math.min(t, o.x + o.w - fx), Math.min(t, o.y + o.h - fy), alt ? o.base : o.alt);
+          if (o.gridColor) {
+            px(fx, fy, Math.min(t, o.x + o.w - fx), 1, o.gridColor);
+            px(fx, fy, 1, Math.min(t, o.y + o.h - fy), o.gridColor);
+          }
+          if (o.speckles) {
+            px(fx + 4, fy + 5, 1, 1, "rgba(120,100,80,0.45)");
+            px(fx + 11, fy + 10, 1, 1, "rgba(90,72,56,0.35)");
+          }
+        }
+      }
+    } else if (o.kind === "dashes") {
+      for (let dx = o.x; dx < o.x + o.w; dx += o.step) px(dx, o.y, o.dashW, o.h, o.color);
+    } else if (o.kind === "brick" || o.kind === "limestone") {
+      drawBrick(o);
+    } else if (o.kind === "windows") {
+      for (let r = 0; r < (o.rows || 1); r++) {
+        for (let c = 0; c < (o.cols || 1); c++) {
+          const wx = o.x + c * (o.w + (o.gapX || 0));
+          const wy = o.y + r * (o.h + (o.gapY || 0));
+          px(wx, wy, o.w, o.h, o.frame || "#241d18");
+          px(wx + 1, wy + 1, o.w - 2, o.h - 2, o.glass || "#4e708e");
+          px(wx + 2, wy + 2, 2, o.h - 5, "rgba(255,255,255,0.22)");
+          px(wx + 1, wy + Math.floor(o.h / 2), o.w - 2, 1, o.frame || "#241d18");
+          if (o.sill) px(wx - 1, wy + o.h, o.w + 2, 2, o.sill);
+          if (o.flowerBox) {
+            px(wx + 1, wy + o.h - 2, o.w - 2, 3, "#5a3d2b");
+            px(wx + 2, wy + o.h - 4, 3, 2, "#3c8549");
+            px(wx + 6, wy + o.h - 4, 3, 2, "#e06c75");
+            px(wx + 10, wy + o.h - 4, 3, 2, "#f2c94c");
+          }
+        }
+      }
+    } else if (o.kind === "awning") {
+      const sw = o.stripeW || 8;
+      for (let ax = o.x; ax < o.x + o.w; ax += sw) {
+        const w0 = Math.min(sw, o.x + o.w - ax);
+        px(ax, o.y, w0, o.h, (Math.floor((ax - o.x) / sw) % 2 === 0) ? o.colorA : o.colorB);
+      }
+      px(o.x, o.y + o.h, o.w, 2, "rgba(0,0,0,0.25)");
+    } else if (o.kind === "door") {
+      if (o.steps) {
+        px(o.x - 4, o.y + o.h - 2, o.w + 8, 4, o.stepColor || "#d8ccb4");
+        px(o.x - 6, o.y + o.h + 2, o.w + 12, 3, "#bfb39e");
+      }
+      px(o.x - 2, o.y - 2, o.w + 4, o.h + 2, o.frame || "#4a3325");
+      px(o.x, o.y, o.w, o.h, o.panel || "#2a384c");
+      px(o.x + Math.floor(o.w / 2), o.y, 1, o.h, "#141414");
+      if (o.glass) {
+        const gw = Math.floor(o.w / 2) - 4;
+        px(o.x + 2, o.y + 4, gw, Math.floor(o.h / 2) - 4, o.glass);
+        px(o.x + Math.floor(o.w / 2) + 2, o.y + 4, gw, Math.floor(o.h / 2) - 4, o.glass);
+      }
+      px(o.x + Math.floor(o.w / 2) - 3, o.y + Math.floor(o.h * 0.6), 2, 2, "#f0d070");
+      px(o.x + Math.floor(o.w / 2) + 2, o.y + Math.floor(o.h * 0.6), 2, 2, "#f0d070");
+      if (o.mat) {
+        px(o.x + 2, o.y + o.h + 2, o.w - 4, 6, o.matColor || "#1a2d4f");
+        px(o.x + 4, o.y + o.h + 3, o.w - 8, 4, o.matTrim || "#f5d27a");
+      }
+    } else if (o.kind === "sign" || o.kind === "chalkboard") {
+      px(o.x, o.y, o.w, o.h, o.border || "#d9b566");
+      px(o.x + 1, o.y + 1, o.w - 2, o.h - 2, o.bg || "#1f2924");
+      ctx.fillStyle = o.textColor || "#fff5d6";
+      const lines = o.lines || [];
+      const fs = o.fontSize || 7;
+      ctx.font = "bold " + fs + "px Courier New, monospace";
+      ctx.textAlign = "center";
+      for (let i = 0; i < lines.length; i++) {
+        const ly = o.y + Math.round((o.h / (lines.length + 1)) * (i + 1) + fs * 0.35);
+        ctx.fillText(lines[i], Math.round(o.x + o.w / 2), ly);
+      }
+      ctx.textAlign = "left";
+    } else if (o.kind === "artwork") {
+      px(o.x - 3, o.y - 3, o.w + 6, o.h + 6, o.frame || "#593926");
+      px(o.x - 1, o.y - 1, o.w + 2, o.h + 2, o.gold || "#e3be68");
+      const h1 = Math.floor(o.h * 0.34), h2 = Math.floor(o.h * 0.28);
+      px(o.x, o.y, o.w, h1, o.skyTop || "#f2b866");
+      px(o.x, o.y + h1, o.w, h2, o.skyMid || "#f7d68d");
+      px(o.x, o.y + h1 + h2, o.w, o.h - h1 - h2, o.ground || "#8ec2a3");
+      px(o.x + 16, o.y + 6, 28, 4, "#fff6db");
+      px(o.x + 118, o.y + 5, 34, 4, "#fff6db");
+      px(o.x + 14, o.y + 18, 28, 18, "#b55d47");
+      px(o.x + 52, o.y + 15, 24, 21, "#c97e57");
+      px(o.x + 144, o.y + 17, 32, 19, "#9c4e43");
+      const ty = o.trackY || (o.y + 28);
+      px(o.x, ty, o.w, 4, "#4f4a66");
+      px(o.x + 36, ty + 4, 4, o.y + o.h - (ty + 4), "#38344a");
+      px(o.x + 106, ty + 4, 4, o.y + o.h - (ty + 4), "#38344a");
+      px(o.x + 166, ty + 4, 4, o.y + o.h - (ty + 4), "#38344a");
+      const trX = o.x + 74 + Math.round(Math.sin(simTime * 0.7) * 14);
+      px(trX, ty - 5, 30, 5, "#3b73a8");
+      for (let k = 3; k < 26; k += 7) px(trX + k, ty - 3, 4, 2, "#ffe599");
+      px(o.x + 10, o.y + 34, 10, 8, "#3e784f");
+      px(o.x + 86, o.y + 34, 12, 8, "#4c8a5d");
+      px(o.x + 132, o.y + 34, 10, 8, "#3e784f");
+    } else if (o.kind === "lockers") {
+      const cw = o.cellW || 8, ch = o.cellH || 10;
+      px(o.x - 1, o.y - 1, o.cols * cw + 2, o.rows * ch + 2, o.bg || "#2a1d17");
+      for (let r = 0; r < o.rows; r++) {
+        for (let c = 0; c < o.cols; c++) {
+          const bx = o.x + c * cw, by = o.y + r * ch;
+          px(bx, by, cw - 1, ch - 1, o.brass || "#c79e4a");
+          px(bx + 1, by + 1, Math.max(1, cw - 3), Math.max(1, Math.floor(ch / 3)), o.slot || "#5c4119");
+          px(bx + 2, by + Math.max(2, Math.floor(ch * 0.55)), 1, 1, "#ffe89c");
+        }
+      }
+    } else if (o.kind === "counter") {
+      px(o.x, o.y + 5, o.w, o.h - 5, o.body || "#6e432c");
+      px(o.x, o.y, o.w, 6, o.top || "#f2e8d5");
+      px(o.x, o.y + 5, o.w, 2, o.trim || "#d4af5f");
+      if (o.grille) {
+        for (let gx = o.x + 14; gx <= o.x + o.w - 14; gx += 12) px(gx, o.y - 14, 2, 14, o.grilleColor || "#d4af5f");
+        px(o.x + 14, o.y - 14, o.w - 28, 2, o.grilleColor || "#d4af5f");
+      }
+    } else if (o.kind === "machine") {
+      px(o.x, o.y, o.w, o.h, "#c0c7d1");
+      px(o.x + 2, o.y + 2, o.w - 4, 6, "#2a303c");
+      px(o.x + 6, o.y + 11, 6, 5, "#fffdf5");
+      px(o.x + 16, o.y + 11, 6, 5, "#fffdf5");
+      px(o.x + 26, o.y + 4, 3, 2, "#e05a47");
+    } else if (o.kind === "displayCase") {
+      px(o.x, o.y, o.w, o.h, "#c7e6f5");
+      ctx.strokeStyle = "#d4af5f";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(o.x + 0.5, o.y + 0.5, o.w - 1, o.h - 1);
+      px(o.x + 2, o.y + Math.floor(o.h * 0.55), o.w - 4, 1, "rgba(255,255,255,0.65)");
+      const n = o.count || 5;
+      const gap = Math.floor((o.w - 12) / n);
+      for (let i = 0; i < n; i++) {
+        const bx = o.x + 8 + i * gap;
+        px(bx, o.y + o.h - 8, 9, 5, o.itemColor || "#d99546");
+        px(bx + 1, o.y + o.h - 8, 7, 2, o.topColor || "#f7c873");
+      }
+    } else if (o.kind === "table") {
+      if (o.chairs) {
+        px(o.x - 8, o.y + 6, 7, 10, "#5c3b28");
+        px(o.x + o.w + 1, o.y + 6, 7, 10, "#5c3b28");
+      }
+      px(o.x, o.y, o.w, o.h, o.edge || "#181216");
+      px(o.x + 1, o.y + 1, o.w - 2, o.h - 4, o.top || "#a66b3c");
+      if (o.cups) {
+        px(o.x + 4, o.y + 4, 4, 4, "#fffdf5");
+        if (o.w > 24) px(o.x + o.w - 10, o.y + 6, 4, 4, "#fffdf5");
+      }
+    } else if (o.kind === "sunbeam") {
+      ctx.fillStyle = o.color || "rgba(255,232,160,0.16)";
+      ctx.beginPath();
+      ctx.moveTo(o.x1, o.y1);
+      ctx.lineTo(o.x2, o.y1);
+      ctx.lineTo(o.bx2, o.y2);
+      ctx.lineTo(o.bx1, o.y2);
+      ctx.closePath();
+      ctx.fill();
+    } else if (o.kind === "crosswalk") {
+      const sh = o.stripeH || 6, gp = o.gap || 6;
+      for (let cy = o.y + 2; cy < o.y + o.h - 2; cy += sh + gp) px(o.x + 2, cy, o.w - 4, sh, o.color || "#f0ece1");
+      if (o.adaLeft) {
+        px(o.adaLeft.x, o.adaLeft.y, 7, 8, "#e6b830");
+        px(o.adaLeft.x + 2, o.adaLeft.y + 2, 1, 1, "#9c7410");
+        px(o.adaLeft.x + 4, o.adaLeft.y + 4, 1, 1, "#9c7410");
+      }
+      if (o.adaRight) {
+        px(o.adaRight.x, o.adaRight.y, 7, 8, "#e6b830");
+        px(o.adaRight.x + 2, o.adaRight.y + 2, 1, 1, "#9c7410");
+        px(o.adaRight.x + 4, o.adaRight.y + 4, 1, 1, "#9c7410");
+      }
+    } else if (o.kind === "postbox") {
+      px(o.x, o.y + 2, 11, 15, "#26559c");
+      px(o.x + 1, o.y, 9, 4, "#3b75c9");
+      px(o.x + 2, o.y + 6, 7, 2, "#142747");
+      px(o.x + 1, o.y + 17, 2, 3, "#1f242b");
+      px(o.x + 8, o.y + 17, 2, 3, "#1f242b");
+      if (o.relay) {
+        px(o.x + 13, o.y + 4, 10, 14, "#3a6b48");
+        px(o.x + 14, o.y + 5, 8, 2, "#518c62");
+      }
+    } else if (o.kind === "tree") {
+      const s = o.scale || 1;
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.beginPath();
+      ctx.ellipse(o.x, o.y + 10, 15 * s, 6 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      px(o.x - 3, o.y - 8 * s, 6, 18 * s, "#593d2b");
+      px(o.x - 12 * s, o.y - 26 * s, 24 * s, 18 * s, "#2f6b3e");
+      px(o.x - 10 * s, o.y - 30 * s, 20 * s, 16 * s, "#488f54");
+      px(o.x - 7 * s, o.y - 32 * s, 12 * s, 9 * s, "#6db56e");
+    } else if (o.kind === "streetlamp") {
+      px(o.x - 1, o.y - (o.h || 44), 3, (o.h || 44), "#1f2c26");
+      px(o.x - 4, o.y - (o.h || 44) - 4, 9, 5, "#ffe599");
+      const sl = o.signLines || [];
+      for (let i = 0; i < sl.length; i++) {
+        const sy = o.y - (o.h || 44) + 5 + i * 8;
+        px(o.x - 16, sy, 32, 7, "#1d5c3e");
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 5px Courier New, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(sl[i], o.x, sy + 5);
+        ctx.textAlign = "left";
+      }
+    } else if (o.kind === "car") {
+      px(o.x, o.y + 6, o.w, o.h - 10, o.body || "#3e6b8c");
+      px(o.x + 8, o.y, o.w - 16, 9, o.roof || "#598bb0");
+      px(o.x + 11, o.y + 2, 12, 5, o.glass || "#c9e4f5");
+      px(o.x + 26, o.y + 2, 12, 5, o.glass || "#c9e4f5");
+      px(o.x + 7, o.y + o.h - 6, 9, 6, "#181a1f");
+      px(o.x + o.w - 16, o.y + o.h - 6, 9, 6, "#181a1f");
+      px(o.x + 2, o.y + 9, 3, 3, "#ffe89c");
+      px(o.x + o.w - 4, o.y + 9, 3, 3, "#d94e4e");
+    } else if (o.kind === "bird") {
+      const peck = Math.sin(simTime * 5 + (o.phase || 0)) > 0.6 ? 1 : 0;
+      px(o.x, o.y, 6, 4, "#8e96a3");
+      px(o.x + 4, o.y - 2 + peck, 3, 3, "#6d7582");
+      px(o.x + 7, o.y - 1 + peck, 1, 1, "#d9a441");
+    } else if (o.kind === "hydrant") {
+      px(o.x, o.y, 7, 10, "#bd332b");
+      px(o.x - 1, o.y + 2, 9, 2, "#d94f47");
+      px(o.x + 1, o.y - 2, 5, 2, "#e0e0e0");
+    } else if (o.kind === "bench") {
+      px(o.x, o.y, o.w || 24, 5, "#855a37");
+      px(o.x, o.y + 6, o.w || 24, 3, "#a67146");
+      px(o.x + 2, o.y + 9, 2, 4, "#242424");
+      px(o.x + (o.w || 24) - 4, o.y + 9, 2, 4, "#242424");
+    } else if (o.kind === "fence") {
+      px(o.x, o.y, o.w, 2, o.color || "#20262b");
+      px(o.x, o.y + o.h - 2, o.w, 2, o.color || "#20262b");
+      for (let fx = o.x; fx < o.x + o.w; fx += 5) px(fx, o.y, 1, o.h, o.color || "#20262b");
+    } else if (o.kind === "foliage") {
+      const cols = o.colors || ["#356b43", "#498c54"];
+      px(o.x, o.y + 3, o.w, o.h - 3, cols[0]);
+      px(o.x + 3, o.y, o.w - 6, o.h - 4, cols[1]);
+    } else if (o.kind === "leaves") {
+      const pts = o.points || [], cols = o.colors || ["#c96d38", "#d9a441"];
+      for (let i = 0; i < pts.length; i++) px(pts[i][0], pts[i][1], 3, 2, cols[i % cols.length]);
+    } else if (o.kind === "npc") {
+      const nx = Math.round(o.x), ny = Math.round(o.y);
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.beginPath();
+      ctx.ellipse(nx, ny, 8, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      px(nx - 5, ny - 6, 4, 4, "#1e1e1e");
+      px(nx + 1, ny - 6, 4, 4, "#1e1e1e");
+      px(nx - 5, ny - 15, 4, 9, o.pants || "#233252");
+      px(nx + 1, ny - 15, 4, 9, o.pants || "#233252");
+      px(nx - 7, ny - 28, 14, 14, o.shirt || "#4d7ec4");
+      px(nx - 5, ny - 38, 10, 10, o.skin || "#e8b996");
+      px(nx - 6, ny - 41, 12, 5, o.hair || "#2a2230");
+      px(nx - 3, ny - 33, 2, 2, "#1c1814");
+      px(nx + 1, ny - 33, 2, 2, "#1c1814");
+    } else if (o.kind === "folder") {
+      const bob = Math.round(Math.sin(simTime * 4) * 1.2);
+      px(o.x - 1, o.y + bob + 1, 14, 10, "rgba(255,220,100,0.35)");
+      px(o.x, o.y + bob, 12, 9, "#f5cf47");
+      px(o.x, o.y + bob - 2, 5, 2, "#f5cf47");
+      px(o.x + 2, o.y + bob + 3, 8, 1, "#8f6d14");
+      px(o.x + 2, o.y + bob + 5, 6, 1, "#8f6d14");
+    } else if (o.kind === "token") {
+      const bob = Math.round(Math.sin(simTime * 3.2) * 1);
+      px(o.x, o.y + bob, 10, 9, o.color || "#d49a5a");
+      ctx.strokeStyle = "#fff5d6";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(o.x + 0.5, o.y + bob + 0.5, 9, 8);
+      if (o.label) {
+        ctx.fillStyle = "#1c1814";
+        ctx.font = "bold 5px Courier New, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(o.label, o.x + 5, o.y + bob + 7);
+        ctx.textAlign = "left";
+      }
+    }
+  }
+  function drawArtRoom(room) {
+    const art = room.art;
+    if (art.sky) px(0, art.sky.y, W, art.sky.h, art.sky.color);
+    if (art.back) for (let i = 0; i < art.back.length; i++) drawArtPrimitive(art.back[i]);
+    if (art.behindCounter) for (let i = 0; i < art.behindCounter.length; i++) drawArtPrimitive(art.behindCounter[i]);
+    if (art.mid) for (let i = 0; i < art.mid.length; i++) drawArtPrimitive(art.mid[i]);
+    if (state.day === 2) {
+      ctx.fillStyle = "rgba(255, 236, 200, 0.1)";
+      ctx.fillRect(0, 0, W, H);
+    }
+    drawDecals(state.zone);
+    const folks = [
+      { y: spencer.y, fn: drawSpencer },
+      { y: state.y, fn: drawJusselia }
+    ];
+    folks.sort((a, b) => a.y - b.y);
+    for (let i = 0; i < folks.length; i++) folks[i].fn();
+    drawLeash();
+  }
+  function draw() {
+    ctx.imageSmoothingEnabled = false;
+    const room = CONTENT.rooms[state.zone];
+    if (room && room.art) drawArtRoom(room);
+    else if (state.zone === "market") drawMarket();
+    else drawStreet();
+  }
+  function objectiveText() {
+    const list = CONTENT.objectives;
+    for (let i = 0; i < list.length; i++) if (whenOk(list[i].when)) return list[i].text;
+    return "";
+  }
+  function setText(id, text) {
+    const el = document.getElementById(id);
+    if (el && el.textContent !== text) el.textContent = text;
+  }
+  function renderHud() {
+    const roomObj = CONTENT.rooms[state.zone];
+    const phase = CONTENT.ambient[phaseIndex()];
+    const ambText = (roomObj && roomObj.ambientLabel) ? roomObj.ambientLabel : phase.label;
+    setText("ambient", ambText + (soundOn ? "" : " · sound off"));
+    setText("place", CONTENT.rooms[state.zone].name);
+    setText("dayline", (state.day === 2 ? "Next morning" : "That night") + " · " + objectiveText());
+    const hot = nearby();
+    setText("prompt", hot ? "A · ACT · " + hot.label : "Hold an arrow to walk. Lift to stop.");
+    const runBtn = document.getElementById("run");
+    runBtn.setAttribute("aria-pressed", runToggle ? "true" : "false");
+    runBtn.classList.toggle("on", runToggle);
+    setText("sound", soundOn ? "Sound on" : "Sound off");
+    if (bootError) setText("prompt", bootError);
+  }
+  function closeUi() {
+    uiMode = null;
+    talkId = null;
+    document.getElementById("dialog").hidden = true;
+    document.getElementById("notebook").hidden = true;
+    clearMove();
+    renderHud();
+  }
+  function renderTalk() {
+    const scene = CONTENT.scenes[talkId];
+    document.getElementById("dtitle").textContent = scene.title;
+    const body = document.getElementById("dbody");
+    body.replaceChildren();
+    scene.lines.forEach((line) => {
+      if (!whenOk(line.when)) return;
+      const p = document.createElement("p");
+      p.textContent = line.text;
+      body.appendChild(p);
+    });
+    const box = document.getElementById("dchoices");
+    box.replaceChildren();
+    const choices = (scene.choices || []).filter((c) => whenOk(c.when));
+    choices.forEach((c, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice";
+      b.textContent = c.label;
+      b.addEventListener("click", () => {
+        applySet(c.set);
+        applyMove(c.move);
+        persist();
+        closeUi();
+      });
+      box.appendChild(b);
+      void i;
+    });
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "choice";
+    close.textContent = "Close";
+    close.addEventListener("click", () => { persist(); closeUi(); });
+    box.appendChild(close);
+    document.getElementById("dialog").hidden = false;
+    document.getElementById("notebook").hidden = true;
+  }
+  function openScene(id) {
+    const sc = CONTENT.scenes[id];
+    if (!sc) return;
+    applySet(sc.grants);
+    if (Array.isArray(sc.conditionalGrants)) {
+      for (let i = 0; i < sc.conditionalGrants.length; i++) {
+        const cg = sc.conditionalGrants[i];
+        if (whenOk(cg.when)) applySet(cg.set);
+      }
+    }
+    uiMode = "talk";
+    talkId = id;
+    clearMove();
+    renderTalk();
+    persist();
+  }
+  function interact() {
+    if (uiMode) return;
+    const h = nearby();
+    if (!h) return;
+    if (h.exit) {
+      const ex = CONTENT.exits.find((e) => e.id === h.exit);
+      if (ex) transfer(ex);
+      return;
+    }
+    if (h.scene) openScene(h.scene);
+  }
+  function renderBook() {
+    document.getElementById("nb-intro").textContent = CONTENT.intro;
+    const secs = document.getElementById("nb-secs");
+    secs.replaceChildren();
+    CONTENT.notebookSections.forEach((sec) => {
+      const wrap = document.createElement("div");
+      wrap.className = "nb-sec";
+      const h = document.createElement("p");
+      h.textContent = sec.title;
+      const line = document.createElement("p");
+      line.textContent = sec.lines[String(state[sec.field])] || "";
+      wrap.appendChild(h);
+      wrap.appendChild(line);
+      secs.appendChild(wrap);
+    });
+    const actions = document.getElementById("nb-actions");
+    actions.replaceChildren();
+    CONTENT.actions.forEach((act) => {
+      if (!whenOk(act.when)) return;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice";
+      b.textContent = act.label;
+      b.addEventListener("click", () => {
+        applySet(act.set);
+        applyMove(act.move);
+        persist();
+        renderBook();
+        renderHud();
+      });
+      actions.appendChild(b);
+    });
+    const sumBox = document.getElementById("v2-summary-box");
+    if (sumBox) {
+      sumBox.replaceChildren();
+      const s = state.importedV2Summary;
+      if (s && isValidV2SummaryObject(s)) {
+        const lines = [
+          "Imported read-only v2 snapshot — original v2 save untouched.",
+          "Zone: " + s.zone + " · Time: " + String(s.timePhase) + " · Saved: " + String(s.savedAt),
+          "Flags: " + s.flagCount + " · Collectibles: " + s.collectibleCount + " · Speed 2×: " + (s.speed2x ? "On" : "Off") + " · Audio: " + (s.audioMuted ? "Muted" : "On")
+        ];
+        lines.forEach((txt) => {
+          const p = document.createElement("p");
+          p.textContent = txt;
+          sumBox.appendChild(p);
+        });
+        sumBox.hidden = false;
+      } else {
+        sumBox.hidden = true;
+      }
+    }
+    document.getElementById("notebook").hidden = false;
+    document.getElementById("dialog").hidden = true;
+  }
+  function openBook() {
+    uiMode = "book";
+    clearMove();
+    renderBook();
+  }
+  function fresh() {
+    if (!window.confirm("Clear this practice note and start the corner over?")) return;
+    defaults();
+    placeSpencerBeside();
+    insideExit = !!overlapExit();
+    closeUi();
+    persist();
+    renderHud();
+  }
+  function toggleSound() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx && Ctx) {
+        audioCtx = new Ctx();
+        setupAudio();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) { audioCtx = null; }
+    soundOn = !soundOn;
+    if (master) master.gain.value = soundOn && audioCtx ? 0.35 : 0;
+    renderHud();
+  }
+  function bindPad(btn) {
+    const code = btn.dataset.code;
+    btn.addEventListener("pointerdown", (e) => {
+      if (e.button != null && e.button !== 0) return;
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      held.add(code);
+      btn.classList.add("on");
+    });
+    const release = () => {
+      held.delete(code);
+      btn.classList.remove("on");
+    };
+    btn.addEventListener("pointerup", release);
+    btn.addEventListener("pointercancel", release);
+  }
+  function fit() {
+    const wide = window.innerWidth >= 780;
+    const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    const dock = wide ? "12px" : (vh >= 780 ? "108px" : "max(12px, env(safe-area-inset-bottom))");
+    document.documentElement.style.setProperty("--dock", dock);
+    const dpr = Math.max(1, Math.min(3, Math.round(window.devicePixelRatio || 1)));
+    const integer = wide ? 2 : 1;
+    const stage = document.getElementById("stage");
+    let scale = integer;
+    const maxW = stage ? stage.clientWidth : 0;
+    const maxH = stage ? stage.clientHeight : 0;
+    if (maxW > 40 && maxH > 40 && (W * scale > maxW || H * scale > maxH)) {
+      scale = Math.min(maxW / W, maxH / H);
+    }
+    const buf = integer * dpr;
+    canvas.width = W * buf;
+    canvas.height = H * buf;
+    const cssW = scale === integer ? W * integer : Math.max(1, Math.floor(W * scale));
+    const cssH = scale === integer ? H * integer : Math.max(1, Math.floor(H * scale));
+    canvas.style.width = cssW + "px";
+    canvas.style.height = cssH + "px";
+    ctx.setTransform(buf, 0, 0, buf, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+  }
+  function lint() {
+    const problems = [];
+    CONTENT.exits.forEach((ex) => {
+      const back = CONTENT.exits.find((e) => e.room === ex.to && e.to === ex.room);
+      if (!back) problems.push("no return for " + ex.id);
+      const cx = ex.x + ex.w / 2;
+      const cy = ex.y + ex.h / 2;
+      if (blockedAt(ex.room, cx, cy)) problems.push("exit blocked " + ex.id);
+      if (blockedAt(ex.to, ex.spawn.x, ex.spawn.y)) problems.push("spawn blocked " + ex.id);
+    });
+    CONTENT.hotspots.forEach((h) => {
+      if (h.scene && !CONTENT.scenes[h.scene]) problems.push("missing scene " + h.scene);
+      if (h.exit && !CONTENT.exits.find((e) => e.id === h.exit)) problems.push("missing exit " + h.exit);
+    });
+    return { ok: problems.length === 0, problems };
+  }
+  function copyState() {
+    const o = { version: CONTENT.save.version };
+    for (const k of Object.keys(CONTENT.save.fields)) o[k] = state[k];
+    return o;
+  }
+  function read() {
+    let saveRaw = null;
+    let storageKeys = [];
+    try {
+      saveRaw = localStorage.getItem(CONTENT.save.key);
+      storageKeys = Object.keys(localStorage);
+    } catch (e) { /* private mode */ }
+    return {
+      state: copyState(),
+      spencer: { x: spencer.x, y: spencer.y, idle: spencer.idle, sniff: spencer.sniff, pause: spencer.pause > 0 },
+      neighborX: neighborX(),
+      phase: phaseIndex(),
+      ambient: CONTENT.ambient[phaseIndex()].label,
+      soundOn,
+      speed: lastSpeed,
+      maxSpencerStep,
+      saveRaw,
+      storageKeys,
+      ui: uiMode,
+      ready: true,
+      error: bootError,
+      runOn: runToggle
+    };
+  }
+  function boot() {
+    defaults();
+    try {
+      const raw = localStorage.getItem(CONTENT.save.key);
+      if (raw) {
+        const v = validateSave(raw);
+        if (v.ok) applyLoaded(v.state);
+        else bootError = v.reason;
+      }
+    } catch (e) { bootError = "Practice note could not be read."; }
+    if (!bootError) placeSpencerBeside();
+    insideExit = !!overlapExit();
+    fit();
+    const pads = document.querySelectorAll("#dpad button");
+    pads.forEach(bindPad);
+    document.getElementById("run").addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      runToggle = !runToggle;
+      renderHud();
+    });
+    document.getElementById("act").addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      interact();
+    });
+    document.getElementById("sound").addEventListener("click", toggleSound);
+    document.getElementById("book").addEventListener("click", () => {
+      if (uiMode === "book") closeUi();
+      else openBook();
+    });
+    document.getElementById("close-book").addEventListener("click", closeUi);
+    document.getElementById("fresh").addEventListener("click", fresh);
+    document.getElementById("check-backup").addEventListener("click", () => {
+      const raw = document.getElementById("backup").value;
+      const result = tryBackup(raw);
+      document.getElementById("backup-msg").textContent = result.reason || "";
+      if (result.ok) renderBook();
+    });
+    document.getElementById("import-v2-btn").addEventListener("click", () => {
+      const raw = document.getElementById("v2-import-text").value;
+      const result = importV2Snapshot(raw);
+      document.getElementById("v2-import-msg").textContent = result.reason || "";
+      if (result.ok) renderBook();
+    });
+    document.getElementById("v2-import-file").addEventListener("change", (e) => {
+      const file = e.target && e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = typeof reader.result === "string" ? reader.result : "";
+        document.getElementById("v2-import-text").value = text;
+        const result = importV2Snapshot(text);
+        document.getElementById("v2-import-msg").textContent = result.reason || "";
+        if (result.ok) renderBook();
+      };
+      reader.onerror = () => {
+        document.getElementById("v2-import-msg").textContent = "Rejected: could not read local file. Previous good save kept untouched.";
+      };
+      reader.readAsText(file);
+    });
+    window.addEventListener("keydown", (e) => {
+      const typing = e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT");
+      if (typing && e.code !== "Escape") return;
+      if (e.code === "Space" || e.code.indexOf("Arrow") === 0) e.preventDefault();
+      if (e.code === "Escape") { closeUi(); return; }
+      if (e.repeat) return;
+      held.add(e.code);
+      if (!typing && (e.code === "KeyE" || e.code === "Space" || e.code === "Enter")) interact();
+    });
+    window.addEventListener("keyup", (e) => { held.delete(e.code); });
+    window.addEventListener("blur", clearMove);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden || document.visibilityState === "hidden") clearMove();
+    });
+    window.addEventListener("touchend", (e) => {
+      if (!e.touches || e.touches.length === 0) clearMove();
+    }, true);
+    window.addEventListener("touchcancel", () => clearMove(), true);
+    window.addEventListener("pointercancel", () => clearMove(), true);
+    const blockTouch = (e) => {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest("textarea, input, .panel, #chrome")) return;
+      if (t.closest("#dpad, #actions, #stage, #view, button.ctrl")) e.preventDefault();
+    };
+    document.addEventListener("touchstart", blockTouch, { passive: false, capture: true });
+    document.addEventListener("touchmove", blockTouch, { passive: false, capture: true });
+    document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
+    document.addEventListener("selectstart", (e) => {
+      const t = e.target;
+      if (t && t.closest && t.closest("textarea, input")) return;
+      e.preventDefault();
+    });
+    document.addEventListener("contextmenu", (e) => {
+      clearMove();
+      if (e.target && e.target.closest && e.target.closest("textarea, input")) return;
+      e.preventDefault();
+    }, true);
+    window.addEventListener("resize", fit);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", fit);
+      window.visualViewport.addEventListener("scroll", fit);
+    }
+    window.addEventListener("pagehide", persist);
+    window.addEventListener("beforeunload", persist);
+    const report = lint();
+    if (!report.ok) bootError = report.problems.join(" ");
+    renderHud();
+    window.__controlsTest = {
+      setKeys(codes) { held = new Set(codes || []); },
+      getSpeed() { return lastSpeed; },
+      getPos() { return { x: state.x, y: state.y }; },
+      getYaw() { return { e: 0, s: Math.PI / 2, w: Math.PI, n: -Math.PI / 2 }[state.facing] || 0; }
+    };
+    window.__v3 = { ready: true, read, tryBackup, validateV2Snapshot, importV2Snapshot, lint, speeds: () => ({ walk: CONTENT.walkRun.walk, run: CONTENT.walkRun.run }) };
+    let acc = 0;
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      acc += dt;
+      let guard = 0;
+      while (acc >= STEP && guard++ < 8) {
+        sim(STEP);
+        acc -= STEP;
+      }
+      draw();
+      renderHud();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
